@@ -39,7 +39,10 @@
     <string name="appearance_automatic">Automatic</string>
     <string name="settings_privacy_title">Privacy</string>
     <string name="settings_privacy_description">Biometrics, last seen, read receipts</string>
-    <string name="settings_privacy_message">Last seen refers to the time you were last active. Read receipts indicate when a message has been read.</string>
+    <string name="privacy_last_seen_title">Last Seen</string>
+    <string name="privacy_last_seen_message">Last seen refers to the time you were last active.</string>
+    <string name="privacy_read_receipts_title">Read receipts</string>
+    <string name="privacy_read_receipts_message">Read receipts indicate when a message has been read.</string>
 
     <string name="settings_notifications_title">Notifications</string>
     <string name="settings_notifications_message">Message alerts and sounds are unavailable in this version.</string>

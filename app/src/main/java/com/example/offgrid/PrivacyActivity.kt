@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import android.widget.Toast
 import com.example.offgrid.databinding.ActivityPrivacyBinding
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class PrivacyActivity : BaseActivity() {
     private lateinit var binding: ActivityPrivacyBinding
@@ -14,6 +15,14 @@ class PrivacyActivity : BaseActivity() {
         binding = ActivityPrivacyBinding.inflate(layoutInflater)
         showOffGridScreen(binding.root)
         binding.privacyBack.setOnClickListener { finish() }
+        bindMainTabs(binding.bottomNavigation, MainTab.SETTINGS)
+        binding.bottomNavigation.tabSettings.setOnClickListener { finish() }
+        binding.privacyLastSeen.setOnClickListener {
+            showPrivacyInfo(R.string.privacy_last_seen_title, R.string.privacy_last_seen_message)
+        }
+        binding.privacyReadReceipts.setOnClickListener {
+            showPrivacyInfo(R.string.privacy_read_receipts_title, R.string.privacy_read_receipts_message)
+        }
 
         val authentication = DeviceAuthentication(
             this,
@@ -51,4 +60,11 @@ class PrivacyActivity : BaseActivity() {
         window.setFlags(if (enabled) secure else 0, secure)
     }
 
+    private fun showPrivacyInfo(titleRes: Int, messageRes: Int) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(titleRes)
+            .setMessage(messageRes)
+            .setPositiveButton(R.string.action_ok, null)
+            .show()
+    }
 }
