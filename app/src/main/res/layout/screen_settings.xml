@@ -2,7 +2,7 @@
 <!--
     @file res/layout/screen_settings.xml
     @brief Ekran ustawień konta, zabezpieczeń, wyglądu i informacji o aplikacji.
-    @details Prezentuje dane profilu użytkownika, przełącznik blokady biometrycznej `settings_biometrics_switch`, wybór motywu `settings_appearance`, przyciski trybu deweloperskiego, przycisk wylogowania `settings_logout` oraz dolny pasek nawigacji.
+    @details Prezentuje dane profilu użytkownika, przejście do prywatności `settings_privacy`, wybór motywu `settings_appearance`, przyciski trybu deweloperskiego, przycisk wylogowania `settings_logout` oraz dolny pasek nawigacji.
 -->
 <LinearLayout android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -178,63 +178,15 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Privacy"
+                        android:text="@string/settings_privacy_title"
                         style="@style/Widget.OffGrid.SettingsLabel" />
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Last seen, read receipts"
+                        android:text="@string/settings_privacy_description"
                         android:layout_marginTop="4dp"
                         style="@style/Widget.OffGrid.SettingsDescription" />
                 </LinearLayout>
-            </LinearLayout>
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/offgrid_divider"
-                android:importantForAccessibility="no" />
-            <LinearLayout
-                android:id="@+id/settings_biometrics"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:minHeight="74dp"
-                android:paddingTop="10dp"
-                android:paddingBottom="10dp"
-                android:gravity="center_vertical">
-                <ImageView
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:src="@drawable/ic_lock"
-                    app:tint="@color/offgrid_text"
-                    android:importantForAccessibility="no" />
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="20dp"
-                    android:orientation="vertical">
-                    <TextView
-                        style="@style/Widget.OffGrid.SettingsLabel"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/biometrics_title" />
-                    <TextView
-                        android:id="@+id/settings_biometrics_value"
-                        style="@style/Widget.OffGrid.SettingsDescription"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/biometrics_off" />
-                </LinearLayout>
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/settings_biometrics_switch"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="8dp"
-                    android:minWidth="48dp"
-                    android:contentDescription="@string/biometrics_title"
-                    android:saveEnabled="false" />
             </LinearLayout>
             <View
                 android:layout_width="match_parent"

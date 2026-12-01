@@ -38,6 +38,7 @@
     <string name="settings_account_signed_out">Not signed in</string>
     <string name="appearance_automatic">Automatic</string>
     <string name="settings_privacy_title">Privacy</string>
+    <string name="settings_privacy_description">Biometrics, last seen, read receipts</string>
     <string name="settings_privacy_message">Last seen refers to the time you were last active. Read receipts indicate when a message has been read.</string>
 
     <string name="settings_notifications_title">Notifications</string>
