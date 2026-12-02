@@ -40,7 +40,7 @@
     <!--! @brief Podpowiedź pola nazwy w oknie uzupełniania profilu. -->
     <string name="search_name_hint">Display name</string>
     <!--! @brief Komunikat niepoprawnej nazwy albo przekroczenia jej limitu. -->
-    <string name="search_name_invalid">Enter a name with 1–100 characters.</string>
+    <string name="search_name_invalid">Enter a name with 2–100 characters.</string>
     <!--! @brief Etykieta zatwierdzająca nazwę użytkownika. -->
     <string name="search_save">Save</string>
     <!--! @brief Informacja o gotowym koncie i możliwości ponowienia przygotowania profilu. -->

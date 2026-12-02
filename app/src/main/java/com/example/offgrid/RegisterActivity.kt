@@ -60,9 +60,14 @@ class RegisterActivity : BaseActivity() {
         onBackPressedDispatcher.addCallback(this) { goBack(developerScreen) }
         form.registerSubmit.setOnClickListener {
             val name = UserSearchText.displayName(form.registerName.text.toString())
+
             val email = form.registerEmail.text.toString().trim()
             val password = form.registerPassword.text.toString()
             val confirmation = form.registerConfirmPassword.text.toString()
+            if (name.codePointCount(0, name.length) < 2) {
+                form.registerName.error = "Minimum 2 characters"
+                return@setOnClickListener
+            }
             if (!UserSearchText.isValidName(name)) {
                 form.registerName.error = getString(R.string.search_name_invalid)
                 return@setOnClickListener
