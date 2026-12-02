@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    @file res/layout/item_conversation.xml
+    @brief Układ pojedynczego podglądu prywatnej rozmowy.
+    @details ConversationAdapter uzupełnia inicjały, nazwę rozmówcy, ostatnią wiadomość i czas aktualizacji. Kliknięcie wiersza otwiera rozmowę.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:background="?android:attr/selectableItemBackground"
+    android:clickable="true" android:focusable="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="80dp" android:paddingVertical="12dp"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <!--!
+            @brief Dekoracyjne inicjały drugiego uczestnika.
+        -->
+        <TextView android:id="@+id/conversation_avatar"
+            android:layout_width="52dp" android:layout_height="52dp"
+            android:importantForAccessibility="no" style="@style/Widget.OffGrid.Avatar" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
+            <!--!
+                @brief Nazwa rozmówcy skracana do dostępnej szerokości.
+            -->
+            <TextView android:id="@+id/conversation_name"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                style="@style/Widget.OffGrid.ContactName" />
+            <!--!
+                @brief Podgląd ostatniej wiadomości albo informacja o pustej historii.
+            -->
+            <TextView android:id="@+id/conversation_preview"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" style="@style/Widget.OffGrid.ContactPreview" />
+            <!--!
+                @brief Data i godzina aktualizacji w formacie ustawień urządzenia.
+            -->
+            <TextView android:id="@+id/conversation_time"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" style="@style/Widget.OffGrid.ContactTime" />
+        </LinearLayout>
+    </LinearLayout>
+    <View android:layout_width="match_parent" android:layout_height="1dp"
+        android:background="@color/offgrid_divider" />
+</LinearLayout>

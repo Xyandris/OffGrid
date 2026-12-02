@@ -3,8 +3,7 @@
     @file res/layout/bottom_navigation.xml
     @brief Wspólny dolny pasek nawigacji OffGrid.
     @details Zawiera karty czatów, wyszukiwania, zaproszeń i ustawień. Styl `Widget.OffGrid.TabButton`
-             nadaje kartom równą szerokość i kolor zależny od stanu zaznaczenia. Ikona zaproszeń
-             korzysta z własnych selektorów kolorów.
+             nadaje kartom równą szerokość i kolor zależny od stanu zaznaczenia. Ikony otrzymują kolor zaznaczonej karty.
 -->
 <LinearLayout
     android:layout_width="match_parent"
@@ -28,6 +27,10 @@
         android:gravity="center_vertical"
         android:paddingStart="8dp"
         android:paddingEnd="8dp">
+        <!--!
+            @brief Karta listy prywatnych rozmów otwierająca MainActivity.
+            @details Zaznaczenie i przejście między ekranami ustawia funkcja bindMainTabs.
+        -->
         <android.widget.Button
             android:layout_width="0dp"
             android:layout_height="76dp"
@@ -41,6 +44,10 @@
             android:background="@color/offgrid_divider"
             android:layout_gravity="center_vertical"
             android:importantForAccessibility="no" />
+        <!--!
+            @brief Karta katalogu użytkowników i rozpoczynania nowych rozmów.
+            @details Zaznaczenie i przejście między ekranami ustawia funkcja bindMainTabs.
+        -->
         <android.widget.Button
             android:layout_width="0dp"
             android:layout_height="76dp"
@@ -54,21 +61,29 @@
             android:background="@color/offgrid_divider"
             android:layout_gravity="center_vertical"
             android:importantForAccessibility="no" />
-        <!-- Własne kolory sylwetki i znacznika wymagają wyłączenia wspólnego `drawableTint` dla tej ikony. -->
+        <!-- Ikona zaproszeń bez fikcyjnego znacznika nowych powiadomień. -->
+        <!--!
+            @brief Karta zaproszeń prezentowana bez fikcyjnego znacznika powiadomień.
+            @details Zaznaczenie i przejście między ekranami ustawia funkcja bindMainTabs.
+        -->
         <android.widget.Button
             android:layout_width="0dp"
             android:layout_height="76dp"
             android:id="@+id/tab_requests"
             android:text="@string/tab_requests"
-            android:drawableTop="@drawable/ic_requests_badge"
+            android:drawableTop="@drawable/ic_person"
             style="@style/Widget.OffGrid.TabButton"
-            android:drawableTint="@null" />
+            android:drawableTint="@color/navigation_icon" />
         <View
             android:layout_width="1dp"
             android:layout_height="46dp"
             android:background="@color/offgrid_divider"
             android:layout_gravity="center_vertical"
             android:importantForAccessibility="no" />
+        <!--!
+            @brief Karta ustawień aplikacji i konta.
+            @details Zaznaczenie i przejście między ekranami ustawia funkcja bindMainTabs.
+        -->
         <android.widget.Button
             android:layout_width="0dp"
             android:layout_height="76dp"
