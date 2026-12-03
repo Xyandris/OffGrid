@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    @file res/values/strings_chat.xml
+    @brief Teksty listy rozmów, historii wiadomości i stanów synchronizacji.
+    @details Zawiera etykiety akcji, komunikaty pustych list i błędów oraz opis lokalnego zapisu oczekującego na serwer. Korzystają z nich aktywności, adaptery i układy XML czatu.
+-->
+<resources>
+    <!--!
+        @brief Etykiety i komunikaty ekranu listy rozmów.
+    -->
+    <string name="chats_title">Messages</string>
+    <string name="chats_new">New message</string>
+    <string name="chats_filter">Filter your conversations…</string>
+    <string name="chats_loading">Loading conversations…</string>
+    <string name="chats_empty">No conversations yet. Tap the pencil or Search to choose someone.</string>
+    <string name="chats_no_matches">No conversations match this name.</string>
+    <string name="chats_ready">Your conversations</string>
+    <string name="chats_cached">Showing saved conversations. Waiting for the server…</string>
+    <string name="chats_load_failed">Could not load conversations. Check your connection and try again.</string>
+    <!--!
+        @brief Dane nagłówka, pole tekstu i komunikaty przygotowania oraz pobierania rozmowy.
+    -->
+    <string name="chat_contact">Contact</string>
+    <string name="chat_invalid_contact">Choose another user from Search.</string>
+    <string name="chat_input_hint">Type a message…</string>
+    <string name="chat_send">Send message</string>
+    <string name="chat_preparing">Opening conversation…</string>
+    <string name="chat_prepare_failed">Could not open this conversation. Check your connection and make sure your name is set in Search, then retry.</string>
+    <string name="chat_no_messages">No messages yet. Send the first one.</string>
+    <string name="chat_ready">Messages synced with the server</string>
+    <string name="chat_cached">Showing saved messages. Waiting for the server…</string>
+    <string name="chat_load_failed">Could not load messages. Check your connection and try again.</string>
+    <string name="chat_retry">Retry</string>
+    <string name="chat_load_older">Load older messages</string>
+    <!--!
+        @brief Komunikaty oczekującego zapisu i nieudanej wysyłki.
+    -->
+    <string name="chat_pending">Sending…</string>
+    <string name="chat_sending">Waiting for server confirmation. If you are offline, this message is queued.</string>
+    <string name="chat_send_failed">Message not sent. Your text is still here; tap Send to retry.</string>
+    <!--!
+        @brief Informacja o dostępności systemu zaproszeń do kontaktów.
+    -->
+    <string name="chat_requests_unavailable">Contact requests are not available in this version. Start a conversation directly from Search.</string>
+</resources>

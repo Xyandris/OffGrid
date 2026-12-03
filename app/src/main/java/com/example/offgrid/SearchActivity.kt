@@ -1,7 +1,7 @@
 /**
  * @file app/src/main/java/com/example/offgrid/SearchActivity.kt
  * @brief Ekran wyszukiwania użytkowników i uzupełniania ich profili.
- * @details Obsługuje opóźnione zapytania, stronicowanie, stany błędów oraz brak nazwy użytkownika.
+ * @details Obsługuje opóźnione zapytania, stronicowanie, stany błędów, uzupełnianie nazwy oraz otwieranie rozmowy po wybraniu użytkownika.
  */
 
 package com.example.offgrid
@@ -50,8 +50,11 @@ class SearchActivity : BaseActivity() {
     private val auth by lazy { FirebaseAuth.getInstance() }
     /**
      * @brief Adapter prezentujący nazwy i inicjały znalezionych użytkowników.
+     * @details Kliknięcie wyniku przekazuje UID i nazwę wybranej osoby do ChatActivity.
      */
-    private val resultsAdapter = UserSearchAdapter()
+    private val resultsAdapter = UserSearchAdapter { user ->
+        startActivity(ChatActivity.intent(this, user.uid, user.displayName))
+    }
     /**
      * @brief Kolejka głównego wątku używana do opóźniania wyszukiwania.
      */

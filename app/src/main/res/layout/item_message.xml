@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    @file res/layout/item_message.xml
+    @brief Układ pojedynczego bąbelka wiadomości w historii rozmowy.
+    @details MessageAdapter ustawia wyrównanie wiersza, tło bąbelka, kolory oraz czas lub stan oczekującego zapisu.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/message_row"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:paddingBottom="10dp">
+    <!--!
+        @brief Kontener treści i czasu pojedynczej wiadomości.
+        @details Tło jest wybierane przez adapter zależnie od UID nadawcy.
+    -->
+    <LinearLayout android:id="@+id/message_bubble"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="12dp">
+        <!--!
+            @brief Treść wiadomości z możliwością zaznaczenia i skopiowania.
+        -->
+        <TextView android:id="@+id/message_text"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textIsSelectable="true" style="@style/Widget.OffGrid.MessageText" />
+        <!--!
+            @brief Data wiadomości albo komunikat Sending podczas oczekiwania.
+            @details Stan oczekiwania oznacza lokalny zapis bez potwierdzenia serwera.
+        -->
+        <TextView android:id="@+id/message_time"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" style="@style/Widget.OffGrid.MessageTime" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,7 +1,7 @@
 /**
  * @file app/src/main/java/com/example/offgrid/UserSearchAdapter.kt
  * @brief Adapter listy wyników wyszukiwania użytkowników.
- * @details Łączy modele SearchUser z nazwą i inicjałami w układzie item_search_user.
+ * @details Łączy modele SearchUser z nazwą i inicjałami w układzie item_search_user oraz przekazuje kliknięcie profilu do ekranu nadrzędnego.
  */
 
 package com.example.offgrid
@@ -16,8 +16,9 @@ import com.example.offgrid.databinding.ItemSearchUserBinding
 /**
  * @brief Prezentuje publiczne profile przy użyciu RecyclerView i ListAdapter.
  * @details Różnice między listami są obliczane na podstawie UID oraz zawartości SearchUser.
+ * @param onClick Akcja otrzymująca profil wybranej osoby, używana do otwarcia rozmowy.
  */
-internal class UserSearchAdapter :
+internal class UserSearchAdapter(private val onClick: (SearchUser) -> Unit) :
     ListAdapter<SearchUser, UserSearchAdapter.UserViewHolder>(DIFFERENCES) {
 
     /**
@@ -33,11 +34,14 @@ internal class UserSearchAdapter :
 
     /**
      * @brief Wypełnia wiersz profilem z aktualnej listy.
+     * @details Ustawia callback kliknięcia dla profilu aktualnie przypisanego do tego widoku.
      * @param holder Uchwyt przygotowywanego wiersza.
      * @param position Pozycja profilu w bieżącej liście adaptera.
      */
     override fun onBindViewHolder(holder: UserViewHolder, position: Int) {
-        holder.bind(getItem(position))
+        val user = getItem(position)
+        holder.bind(user)
+        holder.itemView.setOnClickListener { onClick(user) }
     }
 
     /**
