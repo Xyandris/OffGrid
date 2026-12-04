@@ -14,6 +14,24 @@
         <item name="colorPrimary">@color/offgrid_text</item>
         <item name="colorOnPrimary">@color/offgrid_background</item>
         <item name="android:colorAccent">@color/offgrid_text</item>
+        <item name="android:windowAnimationStyle">@style/Animation.OffGrid.Activity</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.OffGrid.AlertDialog</item>
     </style>
     <style name="Theme.OffGrid" parent="Base.Theme.OffGrid" />
+
+    <style name="Animation.OffGrid.Activity" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/popup_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/screen_hold</item>
+        <item name="android:activityCloseEnterAnimation">@anim/screen_hold</item>
+        <item name="android:activityCloseExitAnimation">@anim/popup_exit</item>
+    </style>
+
+    <style name="Animation.OffGrid.Dialog" parent="@android:style/Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/popup_enter</item>
+        <item name="android:windowExitAnimation">@anim/popup_exit</item>
+    </style>
+
+    <style name="ThemeOverlay.OffGrid.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:windowAnimationStyle">@style/Animation.OffGrid.Dialog</item>
+    </style>
 </resources>

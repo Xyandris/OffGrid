@@ -1,6 +1,5 @@
 package com.example.offgrid
 
-import android.content.Intent
 import android.graphics.Typeface
 import androidx.appcompat.app.AppCompatActivity
 import com.example.offgrid.databinding.BottomNavigationBinding
@@ -29,14 +28,7 @@ internal fun AppCompatActivity.bindMainTabs(
             if (button.isSelected) Typeface.BOLD else Typeface.NORMAL
         )
         button.setOnClickListener {
-            if (tab != currentTab) {
-                startActivity(
-                    Intent(this, tab.activityClass).addFlags(
-                        Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                    )
-                )
-                if (currentTab != MainTab.CHATS) finish()
-            }
+            openMainTab(currentTab, tab)
         }
     }
 }

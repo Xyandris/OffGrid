@@ -6,7 +6,6 @@
 
 package com.example.offgrid
 
-import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -73,7 +72,7 @@ class MainActivity : BaseActivity() {
         screen.contactsList.layoutManager = LinearLayoutManager(this)
         screen.contactsList.adapter = conversationsAdapter
         screen.contactsNewMessage.setOnClickListener {
-            startActivity(Intent(this, SearchActivity::class.java))
+            openMainTab(MainTab.CHATS, MainTab.SEARCH)
         }
         screen.contactsSearch.doAfterTextChanged { showConversations() }
         screen.contactsRetry.setOnClickListener { observeConversations() }
