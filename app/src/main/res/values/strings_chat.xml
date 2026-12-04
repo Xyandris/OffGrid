@@ -24,6 +24,10 @@
     <string name="chat_invalid_contact">Choose another user from Search.</string>
     <string name="chat_input_hint">Type a message…</string>
     <string name="chat_send">Send message</string>
+    <string name="chat_show_emoji">Show emoji</string>
+    <string name="chat_show_keyboard">Show keyboard</string>
+    <string name="chat_emoji_picker_title">Emoji</string>
+    <string name="chat_emoji_message_too_long">Message is too long to add this emoji.</string>
     <string name="chat_preparing">Opening conversation…</string>
     <string name="chat_prepare_failed">Could not open this conversation. Check your connection and make sure your name is set in Search, then retry.</string>
     <string name="chat_no_messages">No messages yet. Send the first one.</string>

@@ -32,6 +32,10 @@ class ChatActivity : BaseActivity() {
      */
     private lateinit var binding: ScreenChatBinding
     /**
+     * @brief Panel emoji powiązany z kursorem pola wiadomości i przyciskiem klawiatury.
+     */
+    private lateinit var emojiPicker: ChatEmojiPicker
+    /**
      * @brief Adapter historii rozpoznający wiadomości bieżącego użytkownika.
      */
     private lateinit var messagesAdapter: MessageAdapter
@@ -113,6 +117,9 @@ class ChatActivity : BaseActivity() {
             sendModel.draft = savedInstanceState?.getString("draft").orEmpty()
         }
         binding.chatMessageInput.setText(sendModel.draft)
+        emojiPicker = ChatEmojiPicker(
+            this, binding.chatMessageInput, binding.chatEmojiButton, binding.chatEmojiPanel
+        )
         binding.chatMessageInput.doAfterTextChanged {
             sendModel.draft = it.toString()
             renderSendState()
@@ -273,6 +280,7 @@ class ChatActivity : BaseActivity() {
             binding.chatMessageInput.setSelection(binding.chatMessageInput.length())
         }
         binding.chatMessageInput.isEnabled = ready && !sendModel.sending
+        if (::emojiPicker.isInitialized) emojiPicker.setEnabled(binding.chatMessageInput.isEnabled)
         binding.chatSend.isEnabled = ready && !failedToLoad && !sendModel.sending && sendModel.draft.isNotBlank()
         binding.chatSend.alpha = if (binding.chatSend.isEnabled) 1f else 0.4f
         binding.chatWriteStatus.visibility = if (sendModel.sending || sendModel.failed) View.VISIBLE else View.GONE

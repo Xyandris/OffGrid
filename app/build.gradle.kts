@@ -65,6 +65,7 @@ buildFeatures{
  */
 dependencies {
     implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.emoji2:emoji2-emojipicker:1.7.0")
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constraintlayout)
