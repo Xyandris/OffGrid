@@ -53,10 +53,7 @@ class SettingsActivity : BaseActivity() {
             startActivity(Intent(this, PrivacyActivity::class.java))
         }
         screen.settingsNotifications.setOnClickListener {
-            showSettingsInfo(
-                R.string.settings_notifications_title,
-                getString(R.string.settings_notifications_message)
-            )
+            startActivity(Intent(this, NotificationsActivity::class.java))
         }
         screen.settingsHelp.setOnClickListener {
             showSettingsInfo(
