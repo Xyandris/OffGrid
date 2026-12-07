@@ -35,6 +35,8 @@ class ChatActivity : BaseActivity() {
      * @brief Panel emoji powiązany z kursorem pola wiadomości i przyciskiem klawiatury.
      */
     private lateinit var emojiPicker: ChatEmojiPicker
+    private lateinit var actionsMenu: ChatActionsMenu
+    private lateinit var locationSharing: ChatLocationSharing
     /**
      * @brief Adapter historii rozpoznający wiadomości bieżącego użytkownika.
      */
@@ -120,13 +122,23 @@ class ChatActivity : BaseActivity() {
         emojiPicker = ChatEmojiPicker(
             this, binding.chatMessageInput, binding.chatEmojiButton, binding.chatEmojiPanel
         )
+        locationSharing = ChatLocationSharing(this,
+            canSend = { canSendLocation() },
+            onSelected = { sendModel.sendLocation(chatId, it) },
+            onBusyChanged = { renderSendState() }
+        )
+        actionsMenu = ChatActionsMenu(binding.chatActions) { locationSharing.confirm() }
         binding.chatMessageInput.doAfterTextChanged {
             sendModel.draft = it.toString()
             renderSendState()
         }
         binding.chatSend.setOnClickListener {
-            if (ready && active && !failedToLoad && auth.currentUser?.uid == ownerUid) sendModel.send(chatId)
+            if (canSendLocation() && !locationSharing.isBusy) sendModel.send(chatId)
         }
+        binding.chatWriteStatus.setOnClickListener {
+            if (canSendLocation() && !locationSharing.isBusy) sendModel.retryLocation(chatId)
+        }
+        binding.chatCancelLocation.setOnClickListener { locationSharing.cancel() }
         binding.chatRetry.setOnClickListener { prepareConversation() }
         binding.chatLoadOlder.setOnClickListener {
             messageLimit += ChatRepository.MESSAGE_PAGE_SIZE
@@ -158,11 +170,18 @@ class ChatActivity : BaseActivity() {
      */
     override fun onStop() {
         active = false
+        if (::actionsMenu.isInitialized) actionsMenu.dismiss()
+        if (::locationSharing.isInitialized) locationSharing.cancel()
         generation++
         registration?.remove()
         registration = null
         sendModel.onChanged = null
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (::binding.isInitialized) binding.chatMessages.adapter = null
+        super.onDestroy()
     }
 
     /**
@@ -174,7 +193,7 @@ class ChatActivity : BaseActivity() {
         if (::binding.isInitialized) {
             outState.putBoolean("ready", ready)
             outState.putInt("messageLimit", messageLimit)
-            if (!sendModel.sending) outState.putString("draft", sendModel.draft)
+            if (!sendModel.sending || sendModel.lastSendWasLocation) outState.putString("draft", sendModel.draft)
         }
         super.onSaveInstanceState(outState)
     }
@@ -268,6 +287,9 @@ class ChatActivity : BaseActivity() {
     private fun isCurrent(request: Int) = active && !isFinishing &&
         generation == request && auth.currentUser?.uid == ownerUid
 
+    private fun canSendLocation() = active && ready && !failedToLoad && !sendModel.sending &&
+        !isFinishing && auth.currentUser?.uid == ownerUid && !AppLock.isLocked(this)
+
     /**
      * @brief Synchronizuje pole wiadomości i przycisk wysyłania ze stanem modelu.
      * @details Aktualizuje szkic, dostępność kontrolek i komunikat błędu albo oczekiwania na serwer.
@@ -279,12 +301,26 @@ class ChatActivity : BaseActivity() {
             binding.chatMessageInput.setText(sendModel.draft)
             binding.chatMessageInput.setSelection(binding.chatMessageInput.length())
         }
-        binding.chatMessageInput.isEnabled = ready && !sendModel.sending
+        val locating = ::locationSharing.isInitialized && locationSharing.isBusy
+        val canWrite = canSendLocation() && !locating
+        binding.chatMessageInput.isEnabled = canWrite
         if (::emojiPicker.isInitialized) emojiPicker.setEnabled(binding.chatMessageInput.isEnabled)
-        binding.chatSend.isEnabled = ready && !failedToLoad && !sendModel.sending && sendModel.draft.isNotBlank()
+        if (::actionsMenu.isInitialized) actionsMenu.setEnabled(canWrite)
+        binding.chatSend.isEnabled = canWrite && sendModel.draft.isNotBlank()
         binding.chatSend.alpha = if (binding.chatSend.isEnabled) 1f else 0.4f
-        binding.chatWriteStatus.visibility = if (sendModel.sending || sendModel.failed) View.VISIBLE else View.GONE
-        binding.chatWriteStatus.setText(if (sendModel.failed) R.string.chat_send_failed else R.string.chat_sending)
+        val status = when {
+            locating -> R.string.chat_location_locating
+            sendModel.sending && sendModel.lastSendWasLocation -> R.string.chat_location_sending
+            sendModel.sending -> R.string.chat_sending
+            sendModel.failedLocation != null -> R.string.chat_location_send_failed
+            sendModel.failed -> R.string.chat_send_failed
+            else -> null
+        }
+        binding.chatWriteStatus.visibility = if (status == null) View.GONE else View.VISIBLE
+        status?.let { binding.chatWriteStatus.setText(it) }
+        binding.chatWriteStatus.isClickable = canWrite && sendModel.failedLocation != null
+        binding.chatWriteStatus.isFocusable = binding.chatWriteStatus.isClickable
+        binding.chatCancelLocation.visibility = if (locating) View.VISIBLE else View.GONE
     }
 
     /**

@@ -40,6 +40,7 @@ internal data class Conversation(
  * @param text Treść wiadomości tekstowej.
  * @param sentAt Czas serwera, lokalne oszacowanie albo null.
  * @param pending Wartość true oznacza lokalny zapis oczekujący na potwierdzenie serwera.
+ * @param location Jednorazowy punkt albo null dla wiadomości tekstowej.
  * @note Stan pending nie oznacza potwierdzenia odczytu przez rozmówcę.
  */
 internal data class ChatMessage(
@@ -47,7 +48,8 @@ internal data class ChatMessage(
     val senderId: String,
     val text: String,
     val sentAt: Date?,
-    val pending: Boolean
+    val pending: Boolean,
+    val location: ChatLocation? = null
 )
 
 /**
@@ -196,13 +198,18 @@ internal object ChatRepository {
             } else if (snapshot != null) {
                 val messages = snapshot.documents.mapNotNull { document ->
                     val sender = document.getString("senderId") ?: return@mapNotNull null
-                    val text = document.getString("text") ?: return@mapNotNull null
+                    val location = if (document.get("type") == ChatLocation.MESSAGE_TYPE) {
+                        ChatLocation.fromMap(document.get("location"))
+                    } else null
+                    val text = document.get("text") as? String
+                        ?: if (location != null) ChatLocation.MESSAGE_PREVIEW else return@mapNotNull null
                     ChatMessage(
                         id = document.id,
                         senderId = sender,
                         text = text,
                         sentAt = document.estimatedDate("sentAt"),
-                        pending = document.metadata.hasPendingWrites()
+                        pending = document.metadata.hasPendingWrites(),
+                        location = location
                     )
                 }
                 onChange(ChatSnapshot(messages, snapshot.metadata.isFromCache), null)
@@ -226,14 +233,34 @@ internal object ChatRepository {
         if (text.isBlank() || text.length > MAX_MESSAGE_LENGTH) {
             return Tasks.forException(IllegalArgumentException("Invalid message length"))
         }
+        return writeMessage(chatId, uid, text)
+    }
+
+    /** Zapisuje niezmienny punkt; późniejsze odczyty lokalizacji nie aktualizują dokumentu. */
+    fun sendLocation(chatId: String, location: ChatLocation): Task<Void> {
+        val uid = auth.currentUser?.uid
+            ?: return Tasks.forException(IllegalStateException("Sign-in required"))
+        return writeMessage(chatId, uid, ChatLocation.MESSAGE_PREVIEW, location)
+    }
+
+    private fun writeMessage(
+        chatId: String,
+        uid: String,
+        text: String,
+        location: ChatLocation? = null
+    ): Task<Void> {
         val chat = database.collection("chats").document(chatId)
         val message = chat.collection("messages").document()
         return database.batch().apply {
-            set(message, mapOf(
-                "senderId" to uid,
-                "text" to text,
-                "sentAt" to FieldValue.serverTimestamp()
-            ))
+            set(message, buildMap<String, Any> {
+                put("senderId", uid)
+                put("text", text)
+                put("sentAt", FieldValue.serverTimestamp())
+                if (location != null) {
+                    put("type", ChatLocation.MESSAGE_TYPE)
+                    put("location", location.toMap())
+                }
+            })
             update(chat, mapOf(
                 "lastMessageText" to text,
                 "lastMessageId" to message.id,

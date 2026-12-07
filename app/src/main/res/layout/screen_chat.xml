@@ -77,11 +77,21 @@
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingHorizontal="12dp" android:visibility="gone"
         android:accessibilityLiveRegion="polite" style="@style/Widget.OffGrid.ScreenDescription" />
+    <Button android:id="@+id/chat_cancel_location"
+        android:layout_width="wrap_content" android:layout_height="48dp"
+        android:layout_marginStart="12dp" android:visibility="gone"
+        android:text="@string/chat_location_cancel" style="@style/Widget.OffGrid.OutlinedButton" />
     <View android:layout_width="match_parent" android:layout_height="1dp"
         android:background="@color/offgrid_divider" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:minHeight="72dp" android:padding="12dp" android:orientation="horizontal"
         android:gravity="bottom">
+        <ImageButton android:id="@+id/chat_actions"
+            android:layout_width="48dp" android:layout_height="48dp"
+            android:layout_marginEnd="4dp" android:enabled="false"
+            android:src="@drawable/ic_menu"
+            android:contentDescription="@string/chat_actions_open"
+            style="@style/Widget.OffGrid.IconButton" />
         <LinearLayout
             android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:layout_marginEnd="8dp"
