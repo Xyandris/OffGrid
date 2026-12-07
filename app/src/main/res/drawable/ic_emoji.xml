@@ -2,8 +2,7 @@
 <!--
     @file res/drawable/ic_emoji.xml
     @brief Wektorowa ikona emoji przy polu wiadomości.
-    @details Uśmiech jest osadzony w `chat_message_input` jako `android:drawableEnd` i korzysta z
-             odcienia tekstu pomocniczego.
+    @details Przycisk `chat_emoji_button` wyświetla ikonę wewnątrz pola wiadomości i otwiera panel emoji.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="28dp" android:height="28dp"

@@ -7,6 +7,7 @@
 package com.example.offgrid
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -28,6 +29,7 @@ open class BaseActivity : AppCompatActivity() {
      */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureScreenTransitions()
         if (requiresLogin && FirebaseAuth.getInstance().currentUser == null) openLogin()
     }
 
@@ -55,6 +57,17 @@ open class BaseActivity : AppCompatActivity() {
         } else {
             content.visibility = View.VISIBLE
         }
+    }
+
+    /**
+     * @brief Zachowuje animację powrotu także na Androidzie starszym niż API 34.
+     */
+    override fun finish() {
+        val animation = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            closingScreenAnimation()
+        } else null
+        super.finish()
+        animation?.let { applyPendingScreenAnimation(it) }
     }
 
     /**

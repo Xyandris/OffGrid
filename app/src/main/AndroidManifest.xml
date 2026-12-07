@@ -39,6 +39,10 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".NotificationsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".PrivacyActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

@@ -45,7 +45,10 @@
     <string name="privacy_read_receipts_message">Read receipts indicate when a message has been read.</string>
 
     <string name="settings_notifications_title">Notifications</string>
-    <string name="settings_notifications_message">Message alerts and sounds are unavailable in this version.</string>
+    <string name="notifications_messages_title">Messages</string>
+    <string name="notifications_messages_message">Turn notifications on or off in the future</string>
+    <string name="notifications_sounds_title">Sounds</string>
+    <string name="notifications_sounds_message">change the notification sound</string>
 
     <string name="settings_help_title">Help &amp; Support</string>
     <string name="settings_help_message">Tap a contact in Chats to open a conversation. Use Log in or Register in Settings to access your account.</string>
