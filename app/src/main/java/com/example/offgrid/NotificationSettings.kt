@@ -1,7 +1,6 @@
 /**
  * @file app/src/main/java/com/example/offgrid/NotificationSettings.kt
- * @brief Przechowywanie ustawień powiadomień osobno dla każdego użytkownika Firebase.
- * @details Wzorowane na AppLock — zapisuje preferencje w SharedPreferences powiązane z UID konta.
+ * @brief Przechowywanie ustawień powiadomień oraz wybranego dźwięku dla każdego konta Firebase.
  */
 package com.example.offgrid
 
@@ -17,6 +16,8 @@ internal object NotificationSettings {
     private fun userId(): String? = FirebaseAuth.getInstance().currentUser?.uid
 
     private fun enabledKey(uid: String) = "$uid.enabled"
+
+    private fun soundKey(uid: String) = "$uid.sound"
 
     /**
      * @brief Sprawdza, czy powiadomienia są włączone dla bieżącego użytkownika.
@@ -35,6 +36,27 @@ internal object NotificationSettings {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(enabledKey(uid), enabled)
+            .apply()
+    }
+
+    /**
+     * @brief Odczytuje wybrany dźwięk powiadomień dla bieżącego użytkownika.
+     */
+    fun getSound(context: Context): NotificationSound {
+        val uid = userId() ?: return NotificationSound.DEFAULT
+        val key = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(soundKey(uid), NotificationSound.DEFAULT.key)
+        return NotificationSound.fromKey(key)
+    }
+
+    /**
+     * @brief Zapisuje wybrany dźwięk powiadomień dla bieżącego użytkownika.
+     */
+    fun setSound(context: Context, sound: NotificationSound) {
+        val uid = userId() ?: return
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString(soundKey(uid), sound.key)
             .apply()
     }
 }

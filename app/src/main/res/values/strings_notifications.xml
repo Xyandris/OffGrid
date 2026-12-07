@@ -1,13 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     @file res/values/strings_notifications.xml
-    @brief Teksty kanałów, przełącznika i powiadomień o nowych wiadomościach.
+    @brief Teksty kanałów, przełącznika, wyboru dźwięków i powiadomień o wiadomościach.
 -->
 <resources>
     <string name="notification_channel_messages_name">Messages</string>
     <string name="notification_channel_messages_description">Notifications for incoming chat messages</string>
+    <string name="notification_channel_messages_chime">Messages (Chime)</string>
+    <string name="notification_channel_messages_ping">Messages (Ping)</string>
+    <string name="notification_channel_messages_drop">Messages (Drop)</string>
+    <string name="notification_channel_messages_pulse">Messages (Pulse)</string>
+    <string name="notification_channel_messages_pop">Messages (Pop)</string>
+    <string name="notification_channel_messages_silent">Messages (Silent)</string>
     <string name="notification_new_message_fallback">New message</string>
     <string name="notifications_on">ON</string>
     <string name="notifications_off">OFF</string>
     <string name="notifications_permission_denied">Allow notification permission in system settings to enable notifications.</string>
+    <string name="notifications_sounds_dialog_title">Notification sound</string>
+    <string name="notifications_sound_preview">Preview</string>
+    <string name="notifications_sound_save">Save</string>
+    <string name="notifications_sound_default">Default</string>
+    <string name="notifications_sound_chime">Chime</string>
+    <string name="notifications_sound_ping">Ping</string>
+    <string name="notifications_sound_drop">Drop</string>
+    <string name="notifications_sound_pulse">Pulse</string>
+    <string name="notifications_sound_pop">Pop</string>
+    <string name="notifications_sound_silent">Silent</string>
 </resources>

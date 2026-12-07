@@ -1,8 +1,8 @@
 /**
  * @file app/src/main/java/com/example/offgrid/MessageNotifications.kt
- * @brief Nasłuch przychodzących wiadomości i wyświetlanie powiadomień systemowych Androida.
- * @details Obserwuje rozmowy zalogowanego użytkownika w Firestore i publikuje powiadomienie,
- *          gdy pojawi się nowa wiadomość od innego uczestnika poza aktualnie otwartym czatem.
+ * @brief Nasłuch przychodzących wiadomości i wyświetlanie powiadomień z wybranym dźwiękiem.
+ * @details Obserwuje rozmowy zalogowanego użytkownika w Firestore i publikuje powiadomienie
+ *          w kanale odpowiadającym wybranemu przez użytkownika dźwiękowi.
  */
 package com.example.offgrid
 
@@ -23,10 +23,9 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.ListenerRegistration
 
 /**
- * @brief Singleton zarządzający kanałem powiadomień oraz powiadamianiem o nowych wiadomościach.
+ * @brief Singleton zarządzający kanałami powiadomień oraz powiadamianiem o nowych wiadomościach.
  */
 internal object MessageNotifications {
-    private const val CHANNEL_MESSAGES = "offgrid_messages"
     private const val PREFS = "offgrid_notifications"
     private const val KEY_PERMISSION_REQUESTED = "permission_requested"
 
@@ -44,7 +43,7 @@ internal object MessageNotifications {
     }
 
     /**
-     * @brief Inicjalizuje kanał powiadomień i rozpoczyna obserwację sesji użytkownika.
+     * @brief Inicjalizuje kanały powiadomień i rozpoczyna obserwację sesji użytkownika.
      */
     fun initialize(context: Context) {
         if (initialized) return
@@ -102,14 +101,29 @@ internal object MessageNotifications {
 
     private fun ensureChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        val channel = NotificationChannel(
-            CHANNEL_MESSAGES,
-            context.getString(R.string.notification_channel_messages_name),
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = context.getString(R.string.notification_channel_messages_description)
+        val description = context.getString(R.string.notification_channel_messages_description)
+        val audioAttributes = NotificationSoundPlayer.notificationAttributes()
+
+        val channels = NotificationSound.entries.map { sound ->
+            val importance = if (sound == NotificationSound.SILENT) {
+                NotificationManager.IMPORTANCE_LOW
+            } else {
+                NotificationManager.IMPORTANCE_HIGH
+            }
+            NotificationChannel(
+                sound.channelId,
+                context.getString(sound.channelNameRes),
+                importance
+            ).apply {
+                this.description = description
+                when (sound) {
+                    NotificationSound.DEFAULT -> Unit
+                    NotificationSound.SILENT -> setSound(null, null)
+                    else -> sound.rawUri(context)?.let { setSound(it, audioAttributes) }
+                }
+            }
         }
-        manager.createNotificationChannel(channel)
+        manager.createNotificationChannels(channels)
     }
 
     private fun switchUser(uid: String?) {
@@ -171,6 +185,8 @@ internal object MessageNotifications {
         if (!NotificationSettings.isEnabled(appContext) || !hasPermission(appContext)) return
         ensureChannels(appContext)
 
+        val sound = NotificationSettings.getSound(appContext)
+
         val openChatIntent = ChatActivity.intent(
             appContext,
             conversation.peerUid,
@@ -189,21 +205,27 @@ internal object MessageNotifications {
             appContext.getString(R.string.notification_new_message_fallback)
         }
 
-        val notification = NotificationCompat.Builder(appContext, CHANNEL_MESSAGES)
+        val builder = NotificationCompat.Builder(appContext, sound.channelId)
             .setSmallIcon(R.drawable.ic_notifications)
             .setContentTitle(conversation.peerName)
             .setContentText(contentText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(
+                if (sound == NotificationSound.SILENT) NotificationCompat.PRIORITY_LOW
+                else NotificationCompat.PRIORITY_HIGH
+            )
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-            .build()
+
+        if (sound == NotificationSound.SILENT) {
+            builder.setSilent(true)
+        }
 
         try {
             NotificationManagerCompat.from(appContext)
-                .notify(notificationId(conversation.id), notification)
+                .notify(notificationId(conversation.id), builder.build())
         } catch (error: SecurityException) {
             Log.w("OffGridNotifications", "Notification permission missing", error)
         }
