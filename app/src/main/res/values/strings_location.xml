@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Interfejs pozostaje w języku angielskim, zgodnie z pozostałymi ekranami aplikacji. -->
+    <string name="chat_actions_open">Open message menu</string>
+    <string name="chat_actions_close">Close message menu</string>
+    <string name="chat_share_location">Share current location</string>
+    <string name="chat_location_confirm_title">Send your current location?</string>
+    <string name="chat_location_confirm_body">Send a single point showing where you are now to this conversation. Your location will not be tracked or updated. Map previews use online OpenStreetMap tiles.</string>
+    <string name="chat_location_confirm_send">Send location</string>
+    <string name="chat_location_cancel">Cancel</string>
+    <string name="chat_location_locating">Getting your current location…</string>
+    <string name="chat_location_permission_denied">Location permission was not granted. You can enable it in the app settings and try again.</string>
+    <string name="chat_location_disabled">Turn on location in your device settings, then try again.</string>
+    <string name="chat_location_unavailable">Could not get a current location. Try again with a clear view of the sky.</string>
+    <string name="chat_location_sending">Sending the selected location. Waiting for server confirmation…</string>
+    <string name="chat_location_send_failed">Location not sent. Tap here to retry sending the same point.</string>
+    <string name="chat_location_title">Shared location</string>
+    <string name="chat_location_point">Single point · no live tracking</string>
+    <string name="chat_location_coordinates">%1$.5f, %2$.5f</string>
+    <string name="chat_location_accuracy">Accuracy: about %1$.0f m</string>
+    <string name="chat_location_captured">Captured: %1$s</string>
+    <string name="chat_location_open">Open this point in a map</string>
+    <string name="chat_location_map_loading">Loading map…</string>
+    <string name="chat_location_map_unavailable">Map unavailable. Tap to open this point.</string>
+    <string name="chat_location_no_map_app">No map app or browser is available.</string>
+    <string name="chat_location_attribution">© OpenStreetMap contributors</string>
+</resources>
