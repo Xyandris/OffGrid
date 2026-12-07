@@ -29,6 +29,11 @@ internal class ChatSendViewModel : ViewModel() {
      */
     var failed = false
         private set
+    /** Rozróżnia status tekstu i punktu, bez modyfikowania szkicu tekstowego. */
+    var lastSendWasLocation = false
+        private set
+    var failedLocation: ChatLocation? = null
+        private set
     /**
      * @brief Opcjonalne powiadomienie widocznej aktywności o zmianie stanu wysyłania.
      */
@@ -44,6 +49,8 @@ internal class ChatSendViewModel : ViewModel() {
         if (sending || draft.isBlank() || draft.trim().length > ChatRepository.MAX_MESSAGE_LENGTH) return
         sending = true
         failed = false
+        lastSendWasLocation = false
+        failedLocation = null
         onChanged?.invoke()
         ChatRepository.sendMessage(chatId, draft).addOnCompleteListener { task ->
             sending = false
@@ -52,6 +59,27 @@ internal class ChatSendViewModel : ViewModel() {
             if (task.isSuccessful) draft = ""
             onChanged?.invoke()
         }
+    }
+
+    /** Wysyła dokładnie potwierdzony punkt. Obrót ekranu nie powtarza zapisu. */
+    fun sendLocation(chatId: String, location: ChatLocation) {
+        if (sending) return
+        sending = true
+        failed = false
+        lastSendWasLocation = true
+        failedLocation = null
+        onChanged?.invoke()
+        ChatRepository.sendLocation(chatId, location).addOnCompleteListener { task ->
+            sending = false
+            failed = !task.isSuccessful
+            failedLocation = if (task.isSuccessful) null else location
+            // Wysłanie lokalizacji nigdy nie kasuje wpisanego wcześniej tekstu.
+            onChanged?.invoke()
+        }
+    }
+
+    fun retryLocation(chatId: String) {
+        failedLocation?.let { sendLocation(chatId, it) }
     }
 
     /**
