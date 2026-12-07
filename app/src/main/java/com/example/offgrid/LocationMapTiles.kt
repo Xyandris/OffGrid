@@ -12,6 +12,7 @@ import java.util.concurrent.Executors
 
 /** Ograniczony cache mapy: HTTPS, własny User-Agent i co najmniej 7 dni cache na dysku. */
 internal object LocationMapTiles {
+    private const val CACHE_MILLIS = 7L * 24 * 60 * 60 * 1000L
     val executor = Executors.newFixedThreadPool(2)
     private val cache = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
