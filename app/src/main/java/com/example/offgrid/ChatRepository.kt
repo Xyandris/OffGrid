@@ -8,6 +8,7 @@ package com.example.offgrid
 
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
+import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -41,6 +42,7 @@ internal data class Conversation(
  * @param sentAt Czas serwera, lokalne oszacowanie albo null.
  * @param pending Wartość true oznacza lokalny zapis oczekujący na potwierdzenie serwera.
  * @param location Jednorazowy punkt albo null dla wiadomości tekstowej.
+ * @param serverTimestamp Zatwierdzony czas serwera z nanosekundami używany do zapamiętania punktu odczytu.
  * @note Stan pending nie oznacza potwierdzenia odczytu przez rozmówcę.
  */
 internal data class ChatMessage(
@@ -49,7 +51,8 @@ internal data class ChatMessage(
     val text: String,
     val sentAt: Date?,
     val pending: Boolean,
-    val location: ChatLocation? = null
+    val location: ChatLocation? = null,
+    val serverTimestamp: Timestamp? = null
 )
 
 /**
@@ -209,7 +212,8 @@ internal object ChatRepository {
                         text = text,
                         sentAt = document.estimatedDate("sentAt"),
                         pending = document.metadata.hasPendingWrites(),
-                        location = location
+                        location = location,
+                        serverTimestamp = document.getTimestamp("sentAt", DocumentSnapshot.ServerTimestampBehavior.NONE)
                     )
                 }
                 onChange(ChatSnapshot(messages, snapshot.metadata.isFromCache), null)

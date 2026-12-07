@@ -14,6 +14,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.offgrid.databinding.ScreenChatBinding
 import com.google.firebase.auth.FirebaseAuth
@@ -164,6 +165,20 @@ class ChatActivity : BaseActivity() {
         prepareConversation()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (::binding.isInitialized && !isFinishing) {
+            binding.root.post { markVisibleMessagesRead() }
+        }
+    }
+
+    private fun markVisibleMessagesRead() {
+        if (!active || isFinishing || auth.currentUser?.uid != ownerUid ||
+            !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
+            !binding.root.isShown || AppLock.isLocked(this)) return
+        UnreadMessages.markRead(this, ownerUid, chatId, peerUid, messagesAdapter.currentList)
+    }
+
     /**
      * @brief Unieważnia odpowiedzi i odłącza nasłuch historii oraz callback modelu.
      * @details Trwający zapis pozostaje obsługiwany przez ViewModel i Firestore po odpięciu widoku.
@@ -262,6 +277,7 @@ class ChatActivity : BaseActivity() {
                     (!firstSnapshot && hasNewLast && (atBottom || newLast?.senderId == ownerUid))
                 firstSnapshot = false
                 messagesAdapter.submitList(snapshot.items) {
+                    if (isCurrent(request)) markVisibleMessagesRead()
                     if (isCurrent(request) && shouldScroll && messagesAdapter.itemCount > 0) {
                         binding.chatMessages.scrollToPosition(messagesAdapter.itemCount - 1)
                     }
