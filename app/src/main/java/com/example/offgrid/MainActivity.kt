@@ -69,6 +69,7 @@ class MainActivity : BaseActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         showOffGridScreen(binding.root)
         bindMainTabs(screen.bottomNavigation, MainTab.CHATS)
+        UnreadMessages.observe(this, this) { counts -> conversationsAdapter.submitUnreadCounts(counts) }
         screen.contactsList.layoutManager = LinearLayoutManager(this)
         screen.contactsList.adapter = conversationsAdapter
         screen.contactsNewMessage.setOnClickListener {

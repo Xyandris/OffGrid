@@ -7,6 +7,7 @@
 package com.example.offgrid
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -21,6 +22,16 @@ import java.text.DateFormat
  */
 internal class ConversationAdapter(private val onClick: (Conversation) -> Unit) :
     ListAdapter<Conversation, ConversationAdapter.Holder>(DIFF) {
+    private var unreadCounts: Map<String, Int> = emptyMap()
+
+    fun submitUnreadCounts(counts: Map<String, Int>) {
+        val previous = unreadCounts
+        unreadCounts = counts.toMap()
+        currentList.forEachIndexed { index, conversation ->
+            if (previous[conversation.id] != unreadCounts[conversation.id]) notifyItemChanged(index)
+        }
+    }
+
     /**
      * @brief Tworzy uchwyt widoku pojedynczego elementu listy.
      * @param parent Kontener RecyclerView, do którego trafi wiersz.
@@ -57,6 +68,12 @@ internal class ConversationAdapter(private val onClick: (Conversation) -> Unit) 
             binding.conversationTime.text = conversation.updatedAt?.let {
                 DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(it)
             }.orEmpty()
+            val unread = unreadCounts[conversation.id] ?: 0
+            binding.conversationUnreadCount.text = unread.toString()
+            binding.conversationUnreadCount.visibility = if (unread > 0) View.VISIBLE else View.GONE
+            binding.conversationUnreadCount.contentDescription = binding.root.resources.getQuantityString(
+                R.plurals.chat_unread_messages, unread, unread
+            )
             binding.root.setOnClickListener { onClick(conversation) }
         }
     }

@@ -38,6 +38,12 @@
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_marginTop="4dp" style="@style/Widget.OffGrid.ContactTime" />
         </LinearLayout>
+        <TextView android:id="@+id/conversation_unread_count"
+            android:layout_width="wrap_content" android:layout_height="24dp"
+            android:minWidth="24dp" android:paddingHorizontal="6dp" android:layout_marginStart="8dp"
+            android:background="@drawable/bg_badge" android:gravity="center"
+            android:textSize="12sp" android:textStyle="bold"
+            android:textColor="@color/offgrid_message_outgoing_text" android:visibility="gone" />
     </LinearLayout>
     <View android:layout_width="match_parent" android:layout_height="1dp"
         android:background="@color/offgrid_divider" />
