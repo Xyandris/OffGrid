@@ -32,6 +32,14 @@ internal class LocationMapView @JvmOverloads constructor(
         loadTiles()
     }
 
+    fun clearLocation() {
+        cancelRequests()
+        point = null
+        placements = emptyList()
+        bitmaps.clear()
+        invalidate()
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         loadTiles()

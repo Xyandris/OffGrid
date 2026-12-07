@@ -21,6 +21,43 @@
         <TextView android:id="@+id/message_text"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:textIsSelectable="true" style="@style/Widget.OffGrid.MessageText" />
+        <LinearLayout android:id="@+id/location_card"
+            android:layout_width="232dp" android:layout_height="wrap_content"
+            android:orientation="vertical" android:visibility="gone">
+            <TextView android:id="@+id/location_title"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/chat_location_title" android:textSize="17sp"
+                style="@style/Widget.OffGrid.MessageText" />
+            <TextView android:id="@+id/location_description"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:layout_marginBottom="8dp"
+                android:text="@string/chat_location_point" style="@style/Widget.OffGrid.MessageTime" />
+            <com.example.offgrid.LocationMapView android:id="@+id/location_map"
+                android:layout_width="match_parent" android:layout_height="160dp"
+                android:clickable="true" android:focusable="true"
+                android:contentDescription="@string/chat_location_open" />
+            <TextView android:id="@+id/location_attribution"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="32dp" android:gravity="center_vertical"
+                android:clickable="true" android:focusable="true"
+                android:text="@string/chat_location_attribution" android:textSize="11sp"
+                style="@style/Widget.OffGrid.MessageTime" />
+            <TextView android:id="@+id/location_coordinates"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textIsSelectable="true" style="@style/Widget.OffGrid.MessageTime" />
+            <TextView android:id="@+id/location_accuracy"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" style="@style/Widget.OffGrid.MessageTime" />
+            <TextView android:id="@+id/location_captured"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" style="@style/Widget.OffGrid.MessageTime" />
+            <TextView android:id="@+id/location_open"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="48dp" android:gravity="center_vertical"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true" android:focusable="true"
+                android:text="@string/chat_location_open" style="@style/Widget.OffGrid.MessageTime" />
+        </LinearLayout>
         <!--!
             @brief Data wiadomości albo komunikat Sending podczas oczekiwania.
             @details Stan oczekiwania oznacza lokalny zapis bez potwierdzenia serwera.
