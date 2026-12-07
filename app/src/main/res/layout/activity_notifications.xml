@@ -56,24 +56,40 @@
                 android:minHeight="74dp"
                 android:paddingTop="10dp"
                 android:paddingBottom="10dp"
-                android:gravity="center_vertical"
-                android:background="?android:attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:screenReaderFocusable="true">
+                android:gravity="center_vertical">
                 <ImageView
                     android:layout_width="38dp"
                     android:layout_height="38dp"
                     android:src="@drawable/ic_chat"
                     app:tint="@color/offgrid_text"
                     android:importantForAccessibility="no" />
-                <TextView
-                    style="@style/Widget.OffGrid.SettingsLabel"
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginStart="20dp"
-                    android:text="@string/notifications_messages_title" />
+                    android:orientation="vertical">
+                    <TextView
+                        style="@style/Widget.OffGrid.SettingsLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/notifications_messages_title" />
+                    <TextView
+                        android:id="@+id/notifications_messages_value"
+                        style="@style/Widget.OffGrid.SettingsDescription"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/notifications_on" />
+                </LinearLayout>
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/notifications_messages_switch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="8dp"
+                    android:minWidth="48dp"
+                    android:contentDescription="@string/notifications_messages_title"
+                    android:saveEnabled="false" />
             </LinearLayout>
             <View
                 android:layout_width="match_parent"

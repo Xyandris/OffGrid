@@ -168,8 +168,18 @@ class ChatActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         if (::binding.isInitialized && !isFinishing) {
+            if (::chatId.isInitialized && !AppLock.isLocked(this)) {
+                MessageNotifications.setActiveChat(this, chatId)
+            }
             binding.root.post { markVisibleMessagesRead() }
         }
+    }
+
+    override fun onPause() {
+        if (::chatId.isInitialized) {
+            MessageNotifications.clearActiveChat(chatId)
+        }
+        super.onPause()
     }
 
     private fun markVisibleMessagesRead() {

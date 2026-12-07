@@ -31,7 +31,9 @@ internal data class Conversation(
     val peerUid: String,
     val peerName: String,
     val lastMessageText: String,
-    val updatedAt: Date?
+    val updatedAt: Date?,
+    val lastMessageId: String = "",
+    val lastSenderId: String = ""
 )
 
 /**
@@ -170,7 +172,9 @@ internal object ChatRepository {
                         peerUid = peerUid,
                         peerName = names?.get(peerUid) as? String ?: peerUid,
                         lastMessageText = document.getString("lastMessageText").orEmpty(),
-                        updatedAt = document.estimatedDate("updatedAt")
+                        updatedAt = document.estimatedDate("updatedAt"),
+                        lastMessageId = document.getString("lastMessageId").orEmpty(),
+                        lastSenderId = document.getString("lastSenderId").orEmpty()
                     )
                 }
                 onChange(ChatSnapshot(conversations, snapshot.metadata.isFromCache), null)

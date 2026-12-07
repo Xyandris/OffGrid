@@ -68,6 +68,7 @@ class OffGridApplication : Application(),
         super.onCreate()
         registerActivityLifecycleCallbacks(this)
         UserProfiles.initialize(this)
+        MessageNotifications.initialize(this)
 
         if (settings.contains(DARK_MODE) && (!isAutomaticTheme || lightSensor != null)) {
             applyTheme(dark = settings.getBoolean(DARK_MODE, false))
