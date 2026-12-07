@@ -2,6 +2,7 @@ package com.example.offgrid
 
 import kotlin.math.PI
 import kotlin.math.floor
+import kotlin.math.ceil
 import kotlin.math.ln
 import kotlin.math.tan
 import kotlin.math.cos
@@ -23,12 +24,12 @@ internal object LocationMapProjection {
         val left = centerX * tileSize - width / 2.0
         val top = centerY * tileSize - height / 2.0
         return buildList {
-            for (x in floor(left / tileSize).toInt()..floor((left + width - 1) / tileSize).toInt()) {
-                for (y in floor(top / tileSize).toInt()..floor((top + height - 1) / tileSize).toInt()) {
+            for (x in floor(left / tileSize).toInt() until ceil((left + width) / tileSize).toInt()) {
+                for (y in floor(top / tileSize).toInt() until ceil((top + height) / tileSize).toInt()) {
                     if (y !in 0 until count) continue
                     add(MapTilePlacement(
                         MapTile(ZOOM, ((x % count) + count) % count, y),
-                        (x * tileSize - left).toFloat(), (y * tileSize - top).toFloat()
+                        (x.toDouble() * tileSize - left).toFloat(), (y.toDouble() * tileSize - top).toFloat()
                     ))
                 }
             }
