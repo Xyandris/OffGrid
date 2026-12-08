@@ -141,6 +141,54 @@
                 android:background="@color/offgrid_divider"
                 android:importantForAccessibility="no" />
             <LinearLayout
+                android:id="@+id/notifications_haptics"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:minHeight="74dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:gravity="center_vertical">
+                <ImageView
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:src="@drawable/ic_vibration"
+                    app:tint="@color/offgrid_text"
+                    android:importantForAccessibility="no" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="20dp"
+                    android:orientation="vertical">
+                    <TextView
+                        style="@style/Widget.OffGrid.SettingsLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/notifications_haptics_title" />
+                    <TextView
+                        android:id="@+id/notifications_haptics_value"
+                        style="@style/Widget.OffGrid.SettingsDescription"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/notifications_on" />
+                </LinearLayout>
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/notifications_haptics_switch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="8dp"
+                    android:minWidth="48dp"
+                    android:contentDescription="@string/notifications_haptics_title"
+                    android:saveEnabled="false" />
+            </LinearLayout>
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/offgrid_divider"
+                android:importantForAccessibility="no" />
+            <LinearLayout
                 android:id="@+id/notifications_revoke_access"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

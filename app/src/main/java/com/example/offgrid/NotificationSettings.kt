@@ -1,6 +1,6 @@
 /**
  * @file app/src/main/java/com/example/offgrid/NotificationSettings.kt
- * @brief Przechowywanie ustawień powiadomień oraz wybranego dźwięku dla każdego konta Firebase.
+ * @brief Przechowywanie ustawień powiadomień, dźwięku oraz wibracji (haptics) dla każdego konta Firebase.
  */
 package com.example.offgrid
 
@@ -18,6 +18,8 @@ internal object NotificationSettings {
     private fun enabledKey(uid: String) = "$uid.enabled"
 
     private fun soundKey(uid: String) = "$uid.sound"
+
+    private fun hapticsKey(uid: String) = "$uid.haptics"
 
     /**
      * @brief Sprawdza, czy powiadomienia są włączone dla bieżącego użytkownika.
@@ -57,6 +59,26 @@ internal object NotificationSettings {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putString(soundKey(uid), sound.key)
+            .apply()
+    }
+
+    /**
+     * @brief Sprawdza, czy wibracje (haptics) dla powiadomień są włączone dla bieżącego użytkownika.
+     */
+    fun isHapticsEnabled(context: Context): Boolean {
+        val uid = userId() ?: return false
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(hapticsKey(uid), true)
+    }
+
+    /**
+     * @brief Zapisuje ustawienie wibracji (haptics) dla bieżącego użytkownika.
+     */
+    fun setHapticsEnabled(context: Context, enabled: Boolean) {
+        val uid = userId() ?: return
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(hapticsKey(uid), enabled)
             .apply()
     }
 }

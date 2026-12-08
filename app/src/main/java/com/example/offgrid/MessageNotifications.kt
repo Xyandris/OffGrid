@@ -33,6 +33,7 @@ internal object MessageNotifications {
     private const val PREFS = "offgrid_notifications"
     private const val SEEN_PREFS = "offgrid_notified_messages"
     private const val KEY_PERMISSION_REQUESTED = "permission_requested"
+    private val MESSAGE_VIBRATION_PATTERN = longArrayOf(0L, 200L, 100L, 200L)
 
     private var appContext: Context? = null
     private var initialized = false
@@ -210,7 +211,7 @@ internal object MessageNotifications {
     }
 
     /**
-     * @brief Tworzy wszystkie kanały powiadomień (dźwięki wiadomości + kanał usługi w tle).
+     * @brief Tworzy kanał usługi w tle oraz kanał odpowiadający bieżącym ustawieniom dźwięku i wibracji.
      */
     fun ensureChannels(context: Context) {
         val app = context.applicationContext
@@ -218,29 +219,6 @@ internal object MessageNotifications {
 
         for (legacyId in NotificationSound.LEGACY_CHANNEL_IDS) {
             runCatching { manager.deleteNotificationChannel(legacyId) }
-        }
-
-        val description = app.getString(R.string.notification_channel_messages_description)
-        val audioAttributes = NotificationSoundPlayer.notificationAttributes()
-
-        val messageChannels = NotificationSound.entries.map { sound ->
-            val importance = if (sound == NotificationSound.SILENT) {
-                NotificationManager.IMPORTANCE_LOW
-            } else {
-                NotificationManager.IMPORTANCE_HIGH
-            }
-            NotificationChannel(
-                sound.channelId,
-                app.getString(sound.channelNameRes),
-                importance
-            ).apply {
-                this.description = description
-                when (sound) {
-                    NotificationSound.DEFAULT -> Unit
-                    NotificationSound.SILENT -> setSound(null, null)
-                    else -> sound.rawUri(app)?.let { setSound(it, audioAttributes) }
-                }
-            }
         }
 
         val serviceChannel = NotificationChannel(
@@ -253,8 +231,52 @@ internal object MessageNotifications {
             enableVibration(false)
             setShowBadge(false)
         }
+        manager.createNotificationChannel(serviceChannel)
 
-        manager.createNotificationChannels(messageChannels + serviceChannel)
+        ensureMessageChannel(
+            app,
+            NotificationSettings.getSound(app),
+            NotificationSettings.isHapticsEnabled(app)
+        )
+    }
+
+    private fun ensureMessageChannel(
+        context: Context,
+        sound: NotificationSound,
+        hapticsEnabled: Boolean
+    ): String {
+        val app = context.applicationContext
+        val channelId = sound.channelId(hapticsEnabled)
+        val manager = app.getSystemService(NotificationManager::class.java) ?: return channelId
+
+        val isCompletelySilent = sound == NotificationSound.SILENT && !hapticsEnabled
+        val importance = if (isCompletelySilent) {
+            NotificationManager.IMPORTANCE_LOW
+        } else {
+            NotificationManager.IMPORTANCE_HIGH
+        }
+
+        val audioAttributes = NotificationSoundPlayer.notificationAttributes()
+        val channel = NotificationChannel(
+            channelId,
+            app.getString(sound.channelNameRes(hapticsEnabled)),
+            importance
+        ).apply {
+            description = app.getString(R.string.notification_channel_messages_description)
+            when (sound) {
+                NotificationSound.DEFAULT -> Unit
+                NotificationSound.SILENT -> setSound(null, null)
+                else -> sound.rawUri(app)?.let { setSound(it, audioAttributes) }
+            }
+            if (hapticsEnabled) {
+                enableVibration(true)
+                vibrationPattern = MESSAGE_VIBRATION_PATTERN
+            } else {
+                enableVibration(false)
+            }
+        }
+        manager.createNotificationChannel(channel)
+        return channelId
     }
 
     /**
@@ -403,6 +425,9 @@ internal object MessageNotifications {
         ensureChannels(context)
 
         val sound = NotificationSettings.getSound(context)
+        val hapticsEnabled = NotificationSettings.isHapticsEnabled(context)
+        val channelId = ensureMessageChannel(context, sound, hapticsEnabled)
+        val isCompletelySilent = sound == NotificationSound.SILENT && !hapticsEnabled
         val notifId = notificationId(conversation.id)
 
         val openChatIntent = ChatActivity.intent(
@@ -423,22 +448,24 @@ internal object MessageNotifications {
             context.getString(R.string.notification_new_message_fallback)
         }
 
-        val builder = NotificationCompat.Builder(context, sound.channelId)
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notifications)
             .setContentTitle(conversation.peerName)
             .setContentText(contentText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setPriority(
-                if (sound == NotificationSound.SILENT) NotificationCompat.PRIORITY_LOW
+                if (isCompletelySilent) NotificationCompat.PRIORITY_LOW
                 else NotificationCompat.PRIORITY_HIGH
             )
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
 
-        if (sound == NotificationSound.SILENT) {
+        if (isCompletelySilent) {
             builder.setSilent(true)
+        } else if (hapticsEnabled) {
+            builder.setVibrate(MESSAGE_VIBRATION_PATTERN)
         }
 
         try {
