@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     @file res/values/strings_notifications.xml
-    @brief Teksty kanałów, usługi w tle, przełącznika, wyboru dźwięków i powiadomień o wiadomościach.
+    @brief Teksty kanałów, usługi w tle, przełącznika, wyboru dźwięków i uprawnień powiadomień.
 -->
 <resources>
     <string name="notification_channel_messages_name">Messages</string>
@@ -21,8 +21,12 @@
     <string name="notifications_off">OFF</string>
     <string name="notifications_permission_denied">Allow notification permission in system settings to enable notifications.</string>
     <string name="notifications_open_settings">Open settings</string>
+    <string name="notifications_revoke_title">Revoke notification access</string>
+    <string name="notifications_revoke_message">Turn off notifications for OffGrid in your phone\'s settings to revoke access. Message notifications will then be switched off.</string>
+    <string name="notifications_access_allowed">Allowed</string>
+    <string name="notifications_access_none">No access</string>
+    <string name="notifications_no_access_message">OffGrid doesn\'t have access to notifications.</string>
     <string name="notifications_sounds_dialog_title">Notification sound</string>
-    <string name="notifications_sound_preview">Preview</string>
     <string name="notifications_sound_save">Save</string>
     <string name="notifications_sound_default">Default</string>
     <string name="notifications_sound_chime">Chime</string>

@@ -2,17 +2,18 @@ package com.example.offgrid
 
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.core.app.ActivityCompat
 import com.example.offgrid.databinding.ActivityNotificationsBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class NotificationsActivity : BaseActivity() {
     private lateinit var binding: ActivityNotificationsBinding
+    private var awaitingEnableFromSettings = false
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -25,12 +26,13 @@ class NotificationsActivity : BaseActivity() {
             MessageNotifications.onPermissionResult(this, false)
             showOpenSystemSettingsDialog()
         }
-        updateNotificationsSwitch()
+        updateUi()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (isFinishing) return
+        awaitingEnableFromSettings = savedInstanceState?.getBoolean(STATE_AWAITING_ENABLE) == true
         binding = ActivityNotificationsBinding.inflate(layoutInflater)
         showOffGridScreen(binding.root)
         binding.notificationsBack.setOnClickListener { finish() }
@@ -46,20 +48,39 @@ class NotificationsActivity : BaseActivity() {
                 MessageNotifications.cancelAll(this)
                 MessageNotifications.syncBackgroundState(this, allowStartService = false)
             }
-            updateNotificationsSwitch()
+            updateUi()
         }
 
         binding.notificationsSounds.setOnClickListener {
             showSoundPicker()
         }
+
+        binding.notificationsRevokeAccess.setOnClickListener {
+            handleRevokeAccessClick()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(STATE_AWAITING_ENABLE, awaitingEnableFromSettings)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onResume() {
         super.onResume()
         if (::binding.isInitialized && !isFinishing) {
-            updateNotificationsSwitch()
-            updateSoundValue()
-            MessageNotifications.syncBackgroundState(this, allowStartService = true)
+            if (!MessageNotifications.hasPermission(this)) {
+                awaitingEnableFromSettings = false
+                NotificationSettings.setEnabled(this, false)
+                MessageNotifications.cancelAll(this)
+                MessageNotifications.syncBackgroundState(this, allowStartService = false)
+            } else {
+                if (awaitingEnableFromSettings) {
+                    awaitingEnableFromSettings = false
+                    NotificationSettings.setEnabled(this, true)
+                }
+                MessageNotifications.syncBackgroundState(this, allowStartService = true)
+            }
+            updateUi()
         }
     }
 
@@ -90,22 +111,60 @@ class NotificationsActivity : BaseActivity() {
         showOpenSystemSettingsDialog()
     }
 
-    private fun showOpenSystemSettingsDialog() {
+    private fun handleRevokeAccessClick() {
+        if (!MessageNotifications.hasPermission(this)) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.notifications_revoke_title)
+                .setMessage(R.string.notifications_no_access_message)
+                .setPositiveButton(R.string.action_ok, null)
+                .show()
+            return
+        }
+
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.notifications_messages_title)
-            .setMessage(R.string.notifications_permission_denied)
-            .setNegativeButton(R.string.action_cancel, null)
+            .setTitle(R.string.notifications_revoke_title)
+            .setMessage(R.string.notifications_revoke_message)
+            .setNeutralButton(R.string.action_cancel, null)
             .setPositiveButton(R.string.notifications_open_settings) { _, _ ->
-                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                    putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                }
-                runCatching { startActivity(intent) }
+                awaitingEnableFromSettings = false
+                openAppNotificationSettings()
             }
             .show()
     }
 
+    private fun showOpenSystemSettingsDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.notifications_messages_title)
+            .setMessage(R.string.notifications_permission_denied)
+            .setNeutralButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.notifications_open_settings) { _, _ ->
+                awaitingEnableFromSettings = true
+                openAppNotificationSettings()
+            }
+            .show()
+    }
+
+    private fun openAppNotificationSettings() {
+        val notificationSettings = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        }
+        val opened = runCatching { startActivity(notificationSettings) }.isSuccess
+        if (!opened) {
+            val detailsSettings = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", packageName, null)
+            }
+            runCatching { startActivity(detailsSettings) }
+        }
+    }
+
     private fun isNotificationsActive(): Boolean =
         NotificationSettings.isEnabled(this) && MessageNotifications.hasPermission(this)
+
+    private fun updateUi() {
+        updateNotificationsSwitch()
+        updateSoundValue()
+        updateRevokeAccessValue()
+    }
 
     private fun updateNotificationsSwitch() {
         val enabled = isNotificationsActive()
@@ -120,6 +179,13 @@ class NotificationsActivity : BaseActivity() {
         binding.notificationsSoundsValue.setText(sound.labelRes)
     }
 
+    private fun updateRevokeAccessValue() {
+        val hasAccess = MessageNotifications.hasPermission(this)
+        binding.notificationsRevokeValue.setText(
+            if (hasAccess) R.string.notifications_access_allowed else R.string.notifications_access_none
+        )
+    }
+
     private fun showSoundPicker() {
         val sounds = NotificationSound.entries
         val labels = sounds.map { getString(it.labelRes) }.toTypedArray()
@@ -131,22 +197,20 @@ class NotificationsActivity : BaseActivity() {
                 selectedIndex = which
                 NotificationSoundPlayer.playPreview(this, sounds[which])
             }
-            .setNeutralButton(R.string.notifications_sound_preview, null)
-            .setNegativeButton(R.string.action_cancel, null)
+            .setNeutralButton(R.string.action_cancel, null)
             .setPositiveButton(R.string.notifications_sound_save) { _, _ ->
                 NotificationSettings.setSound(this, sounds[selectedIndex])
                 updateSoundValue()
             }
             .create()
 
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                NotificationSoundPlayer.playPreview(this, sounds[selectedIndex])
-            }
-        }
         dialog.setOnDismissListener {
             NotificationSoundPlayer.stop()
         }
         dialog.show()
+    }
+
+    companion object {
+        private const val STATE_AWAITING_ENABLE = "awaiting_enable_from_settings"
     }
 }
