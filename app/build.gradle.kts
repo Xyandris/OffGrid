@@ -87,4 +87,8 @@ dependencies {
      * @brief Dodaje komponent listy wyników i mechanizm porównywania jej elementów.
      */
     implementation("androidx.recyclerview:recyclerview:1.4.0")
+    /**
+     * @brief Dodaje obsługę zadań w tle dla powiadomień przy wyłączonej aplikacji.
+     */
+    implementation("androidx.work:work-runtime:2.10.0")
 }

@@ -1,11 +1,13 @@
 package com.example.offgrid
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.widget.Toast
+import android.provider.Settings
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.core.app.ActivityCompat
 import com.example.offgrid.databinding.ActivityNotificationsBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
@@ -17,9 +19,11 @@ class NotificationsActivity : BaseActivity() {
     ) { granted ->
         if (granted) {
             NotificationSettings.setEnabled(this, true)
+            MessageNotifications.onPermissionResult(this, true)
         } else {
             NotificationSettings.setEnabled(this, false)
-            Toast.makeText(this, R.string.notifications_permission_denied, Toast.LENGTH_LONG).show()
+            MessageNotifications.onPermissionResult(this, false)
+            showOpenSystemSettingsDialog()
         }
         updateNotificationsSwitch()
     }
@@ -36,16 +40,11 @@ class NotificationsActivity : BaseActivity() {
         binding.notificationsMessagesSwitch.setOnCheckedChangeListener { _, checked ->
             if (checked == isNotificationsActive()) return@setOnCheckedChangeListener
             if (checked) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    !MessageNotifications.hasPermission(this)
-                ) {
-                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    NotificationSettings.setEnabled(this, true)
-                }
+                enableNotifications()
             } else {
                 NotificationSettings.setEnabled(this, false)
                 MessageNotifications.cancelAll(this)
+                MessageNotifications.syncBackgroundState(this, allowStartService = false)
             }
             updateNotificationsSwitch()
         }
@@ -60,12 +59,49 @@ class NotificationsActivity : BaseActivity() {
         if (::binding.isInitialized && !isFinishing) {
             updateNotificationsSwitch()
             updateSoundValue()
+            MessageNotifications.syncBackgroundState(this, allowStartService = true)
         }
     }
 
     override fun onStop() {
         NotificationSoundPlayer.stop()
         super.onStop()
+    }
+
+    private fun enableNotifications() {
+        if (MessageNotifications.hasPermission(this)) {
+            NotificationSettings.setEnabled(this, true)
+            MessageNotifications.syncBackgroundState(this, allowStartService = true)
+            return
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val canAsk = !MessageNotifications.wasPermissionRequested(this) ||
+                ActivityCompat.shouldShowRequestPermissionRationale(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                )
+            if (canAsk) {
+                MessageNotifications.markPermissionRequested(this)
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                return
+            }
+        }
+        showOpenSystemSettingsDialog()
+    }
+
+    private fun showOpenSystemSettingsDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.notifications_messages_title)
+            .setMessage(R.string.notifications_permission_denied)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.notifications_open_settings) { _, _ ->
+                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                }
+                runCatching { startActivity(intent) }
+            }
+            .show()
     }
 
     private fun isNotificationsActive(): Boolean =

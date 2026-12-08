@@ -186,7 +186,11 @@ class ChatActivity : BaseActivity() {
         if (!active || isFinishing || auth.currentUser?.uid != ownerUid ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             !binding.root.isShown || AppLock.isLocked(this)) return
-        UnreadMessages.markRead(this, ownerUid, chatId, peerUid, messagesAdapter.currentList)
+        val messages = messagesAdapter.currentList
+        UnreadMessages.markRead(this, ownerUid, chatId, peerUid, messages)
+        messages.lastOrNull { !it.pending }?.let {
+            MessageNotifications.markMessageSeen(this, ownerUid, chatId, it.id)
+        }
     }
 
     /**

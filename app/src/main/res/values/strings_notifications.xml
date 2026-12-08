@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     @file res/values/strings_notifications.xml
-    @brief Teksty kanałów, przełącznika, wyboru dźwięków i powiadomień o wiadomościach.
+    @brief Teksty kanałów, usługi w tle, przełącznika, wyboru dźwięków i powiadomień o wiadomościach.
 -->
 <resources>
     <string name="notification_channel_messages_name">Messages</string>
@@ -12,10 +12,15 @@
     <string name="notification_channel_messages_pulse">Messages (Pulse)</string>
     <string name="notification_channel_messages_pop">Messages (Pop)</string>
     <string name="notification_channel_messages_silent">Messages (Silent)</string>
+    <string name="notification_channel_service_name">Background connection</string>
+    <string name="notification_channel_service_description">Keeps message notifications active when the app is closed</string>
+    <string name="notification_service_title">OffGrid</string>
+    <string name="notification_service_text">Listening for new messages</string>
     <string name="notification_new_message_fallback">New message</string>
     <string name="notifications_on">ON</string>
     <string name="notifications_off">OFF</string>
     <string name="notifications_permission_denied">Allow notification permission in system settings to enable notifications.</string>
+    <string name="notifications_open_settings">Open settings</string>
     <string name="notifications_sounds_dialog_title">Notification sound</string>
     <string name="notifications_sound_preview">Preview</string>
     <string name="notifications_sound_save">Save</string>

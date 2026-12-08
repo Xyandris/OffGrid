@@ -62,7 +62,9 @@ class MainActivity : BaseActivity() {
     private var fromCache = false
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { _ -> }
+    ) { granted ->
+        MessageNotifications.onPermissionResult(this, granted)
+    }
 
     /**
      * @brief Przygotowuje ekran listy oraz obsługę filtrowania, ponowienia i nowej rozmowy.
@@ -83,11 +85,6 @@ class MainActivity : BaseActivity() {
         }
         screen.contactsSearch.doAfterTextChanged { showConversations() }
         screen.contactsRetry.setOnClickListener { observeConversations() }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            MessageNotifications.shouldRequestInitialPermission(this)
-        ) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
     }
 
     /**
@@ -96,6 +93,18 @@ class MainActivity : BaseActivity() {
     override fun onStart() {
         super.onStart()
         if (::binding.isInitialized && !isFinishing) observeConversations()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!::binding.isInitialized || isFinishing || AppLock.isLocked(this)) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            MessageNotifications.shouldRequestInitialPermission(this)
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            MessageNotifications.syncBackgroundState(this, allowStartService = true)
+        }
     }
 
     /**

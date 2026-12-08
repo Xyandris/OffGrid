@@ -16,6 +16,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import java.util.Date
 
 /**
@@ -162,24 +163,43 @@ internal object ChatRepository {
             if (error != null) {
                 onChange(null, error)
             } else if (snapshot != null) {
-                val conversations = snapshot.documents.mapNotNull { document ->
-                    val members = (document.get("memberIds") as? List<*>)?.filterIsInstance<String>()
-                        ?: return@mapNotNull null
-                    val peerUid = members.singleOrNull { it != uid } ?: return@mapNotNull null
-                    val names = document.get("memberNames") as? Map<*, *>
-                    Conversation(
-                        id = document.id,
-                        peerUid = peerUid,
-                        peerName = names?.get(peerUid) as? String ?: peerUid,
-                        lastMessageText = document.getString("lastMessageText").orEmpty(),
-                        updatedAt = document.estimatedDate("updatedAt"),
-                        lastMessageId = document.getString("lastMessageId").orEmpty(),
-                        lastSenderId = document.getString("lastSenderId").orEmpty()
-                    )
-                }
+                val conversations = parseConversations(uid, snapshot.documents)
                 onChange(ChatSnapshot(conversations, snapshot.metadata.isFromCache), null)
             }
         }
+
+    /**
+     * @brief Pobiera aktualną listę rozmów użytkownika z serwera na potrzeby sprawdzeń w tle.
+     */
+    fun fetchConversations(uid: String): Task<List<Conversation>> = database.collection("chats")
+        .whereArrayContains("memberIds", uid)
+        .orderBy("updatedAt", Query.Direction.DESCENDING)
+        .get(Source.SERVER)
+        .continueWith { task ->
+            if (!task.isSuccessful) {
+                throw task.exception ?: IllegalStateException("Could not fetch conversations")
+            }
+            parseConversations(uid, task.result.documents)
+        }
+
+    private fun parseConversations(
+        uid: String,
+        documents: List<DocumentSnapshot>
+    ): List<Conversation> = documents.mapNotNull { document ->
+        val members = (document.get("memberIds") as? List<*>)?.filterIsInstance<String>()
+            ?: return@mapNotNull null
+        val peerUid = members.singleOrNull { it != uid } ?: return@mapNotNull null
+        val names = document.get("memberNames") as? Map<*, *>
+        Conversation(
+            id = document.id,
+            peerUid = peerUid,
+            peerName = names?.get(peerUid) as? String ?: peerUid,
+            lastMessageText = document.getString("lastMessageText").orEmpty(),
+            updatedAt = document.estimatedDate("updatedAt"),
+            lastMessageId = document.getString("lastMessageId").orEmpty(),
+            lastSenderId = document.getString("lastSenderId").orEmpty()
+        )
+    }
 
     /**
      * @brief Obserwuje końcowe okno historii wybranej rozmowy.

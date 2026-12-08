@@ -136,7 +136,9 @@ class OffGridApplication : Application(),
      * @param activity Aktywność przechodząca do stanu uruchomionego.
      */
     override fun onActivityStarted(activity: Activity) {
+        val wasBackground = visibleActivities == 0
         visibleActivities++
+        if (wasBackground) MessageNotifications.onAppForegrounded(this)
         updateLightSensor()
     }
 
