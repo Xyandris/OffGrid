@@ -31,13 +31,28 @@
             @brief Karta listy prywatnych rozmów otwierająca MainActivity.
             @details Zaznaczenie i przejście między ekranami ustawia funkcja bindMainTabs.
         -->
-        <android.widget.Button
+        <FrameLayout
             android:layout_width="0dp"
             android:layout_height="76dp"
-            android:id="@+id/tab_chats"
-            android:text="@string/tab_chats"
-            android:drawableTop="@drawable/ic_chat"
-            style="@style/Widget.OffGrid.TabButton" />
+            android:layout_weight="1">
+            <android.widget.Button
+                android:layout_width="match_parent"
+                android:layout_height="76dp"
+                android:layout_weight="0"
+                android:id="@+id/tab_chats"
+                android:text="@string/tab_chats"
+                android:drawableTop="@drawable/ic_chat"
+                style="@style/Widget.OffGrid.TabButton" />
+            <TextView android:id="@+id/chats_unread_count"
+                android:layout_width="wrap_content" android:layout_height="20dp"
+                android:minWidth="20dp" android:paddingHorizontal="4dp"
+                android:layout_gravity="top|end" android:layout_marginTop="4dp" android:layout_marginEnd="10dp"
+                android:background="@drawable/bg_badge" android:gravity="center"
+                android:textSize="11sp" android:textStyle="bold"
+                android:textColor="@color/offgrid_message_outgoing_text"
+                android:importantForAccessibility="no" android:clickable="false" android:focusable="false"
+                android:visibility="gone" />
+        </FrameLayout>
         <View
             android:layout_width="1dp"
             android:layout_height="46dp"

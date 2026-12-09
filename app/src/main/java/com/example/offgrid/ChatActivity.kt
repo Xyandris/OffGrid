@@ -168,15 +168,29 @@ class ChatActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         if (::binding.isInitialized && !isFinishing) {
+            if (::chatId.isInitialized && !AppLock.isLocked(this)) {
+                MessageNotifications.setActiveChat(this, chatId)
+            }
             binding.root.post { markVisibleMessagesRead() }
         }
+    }
+
+    override fun onPause() {
+        if (::chatId.isInitialized) {
+            MessageNotifications.clearActiveChat(chatId)
+        }
+        super.onPause()
     }
 
     private fun markVisibleMessagesRead() {
         if (!active || isFinishing || auth.currentUser?.uid != ownerUid ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             !binding.root.isShown || AppLock.isLocked(this)) return
-        UnreadMessages.markRead(this, ownerUid, chatId, peerUid, messagesAdapter.currentList)
+        val messages = messagesAdapter.currentList
+        UnreadMessages.markRead(this, ownerUid, chatId, peerUid, messages)
+        messages.lastOrNull { !it.pending }?.let {
+            MessageNotifications.markMessageSeen(this, ownerUid, chatId, it.id)
+        }
     }
 
     /**

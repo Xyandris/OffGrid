@@ -46,4 +46,12 @@
         @brief Informacja o dostępności systemu zaproszeń do kontaktów.
     -->
     <string name="chat_requests_unavailable">Contact requests are not available in this version. Start a conversation directly from Search.</string>
+    <plurals name="chat_unread_messages">
+        <item quantity="one">%d unread message</item>
+        <item quantity="other">%d unread messages</item>
+    </plurals>
+    <plurals name="chats_tab_unread">
+        <item quantity="one">Chats, %d unread message</item>
+        <item quantity="other">Chats, %d unread messages</item>
+    </plurals>
 </resources>

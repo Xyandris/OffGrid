@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    @file res/values/strings_notifications.xml
+    @brief Teksty kanałów, usługi w tle, przełączników, dźwięków, wibracji i uprawnień powiadomień.
+-->
+<resources>
+    <string name="notification_channel_messages_name">Messages</string>
+    <string name="notification_channel_messages_description">Notifications for incoming chat messages</string>
+    <string name="notification_channel_messages_chime">Messages (Chime)</string>
+    <string name="notification_channel_messages_ping">Messages (Ping)</string>
+    <string name="notification_channel_messages_drop">Messages (Drop)</string>
+    <string name="notification_channel_messages_pulse">Messages (Pulse)</string>
+    <string name="notification_channel_messages_pop">Messages (Pop)</string>
+    <string name="notification_channel_messages_silent">Messages (Silent)</string>
+    <string name="notification_channel_messages_silent_haptics">Messages (Silent, Haptics)</string>
+    <string name="notification_channel_service_name">Background connection</string>
+    <string name="notification_channel_service_description">Keeps message notifications active when the app is closed</string>
+    <string name="notification_service_title">OffGrid</string>
+    <string name="notification_service_text">Checking for new messages</string>
+    <string name="notification_new_message_fallback">New message</string>
+    <string name="notifications_on">ON</string>
+    <string name="notifications_off">OFF</string>
+    <string name="notifications_haptics_title">Haptics</string>
+    <string name="notifications_silent_haptics_hint">Haptics are still on</string>
+    <string name="notifications_sound_silent_with_haptics">Silent · Haptics are still on</string>
+    <string name="notifications_permission_denied">Allow notification permission in system settings to enable notifications.</string>
+    <string name="notifications_open_settings">Open settings</string>
+    <string name="notifications_revoke_title">Revoke notification access</string>
+    <string name="notifications_revoke_message">Turn off notifications for OffGrid in your phone\'s settings to revoke access. Message notifications will then be switched off.</string>
+    <string name="notifications_access_allowed">Allowed</string>
+    <string name="notifications_access_none">No access</string>
+    <string name="notifications_no_access_message">OffGrid doesn\'t have access to notifications.</string>
+    <string name="notifications_sounds_dialog_title">Notification sound</string>
+    <string name="notifications_sound_save">Save</string>
+    <string name="notifications_sound_default">Default</string>
+    <string name="notifications_sound_chime">Chime</string>
+    <string name="notifications_sound_ping">Ping</string>
+    <string name="notifications_sound_drop">Drop</string>
+    <string name="notifications_sound_pulse">Pulse</string>
+    <string name="notifications_sound_pop">Pop</string>
+    <string name="notifications_sound_silent">Silent</string>
+</resources>

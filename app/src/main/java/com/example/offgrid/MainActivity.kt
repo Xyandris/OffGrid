@@ -6,9 +6,12 @@
 
 package com.example.offgrid
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.View
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.offgrid.databinding.ActivityMainBinding
@@ -57,6 +60,11 @@ class MainActivity : BaseActivity() {
      * @brief Informacja, czy ostatnia migawka listy pochodziła z pamięci podręcznej.
      */
     private var fromCache = false
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        MessageNotifications.onPermissionResult(this, granted)
+    }
 
     /**
      * @brief Przygotowuje ekran listy oraz obsługę filtrowania, ponowienia i nowej rozmowy.
@@ -69,6 +77,7 @@ class MainActivity : BaseActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         showOffGridScreen(binding.root)
         bindMainTabs(screen.bottomNavigation, MainTab.CHATS)
+        UnreadMessages.observe(this, this) { counts -> conversationsAdapter.submitUnreadCounts(counts) }
         screen.contactsList.layoutManager = LinearLayoutManager(this)
         screen.contactsList.adapter = conversationsAdapter
         screen.contactsNewMessage.setOnClickListener {
@@ -84,6 +93,18 @@ class MainActivity : BaseActivity() {
     override fun onStart() {
         super.onStart()
         if (::binding.isInitialized && !isFinishing) observeConversations()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!::binding.isInitialized || isFinishing || AppLock.isLocked(this)) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            MessageNotifications.shouldRequestInitialPermission(this)
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            MessageNotifications.syncBackgroundState(this, allowStartService = true)
+        }
     }
 
     /**

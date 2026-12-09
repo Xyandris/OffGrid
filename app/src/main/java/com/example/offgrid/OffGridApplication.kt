@@ -68,6 +68,7 @@ class OffGridApplication : Application(),
         super.onCreate()
         registerActivityLifecycleCallbacks(this)
         UserProfiles.initialize(this)
+        MessageNotifications.initialize(this)
 
         if (settings.contains(DARK_MODE) && (!isAutomaticTheme || lightSensor != null)) {
             applyTheme(dark = settings.getBoolean(DARK_MODE, false))
@@ -135,7 +136,9 @@ class OffGridApplication : Application(),
      * @param activity Aktywność przechodząca do stanu uruchomionego.
      */
     override fun onActivityStarted(activity: Activity) {
+        val wasBackground = visibleActivities == 0
         visibleActivities++
+        if (wasBackground) MessageNotifications.onAppForegrounded(this)
         updateLightSensor()
     }
 
@@ -145,7 +148,10 @@ class OffGridApplication : Application(),
      */
     override fun onActivityStopped(activity: Activity) {
         visibleActivities = (visibleActivities - 1).coerceAtLeast(0)
-        if (visibleActivities == 0 && !activity.isChangingConfigurations) AppLock.lock()
+        if (visibleActivities == 0 && !activity.isChangingConfigurations) {
+            AppLock.lock()
+            MessageNotifications.onAppBackgrounded(this)
+        }
         updateLightSensor()
     }
 
