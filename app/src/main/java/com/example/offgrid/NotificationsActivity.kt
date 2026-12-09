@@ -1,3 +1,7 @@
+/**
+ * @file offgrid/NotificationsActivity.kt
+ * @brief Wyświetla ustawienia powiadomień o wiadomościach.
+ */
 package com.example.offgrid
 
 import android.Manifest
@@ -22,10 +26,19 @@ import com.example.offgrid.databinding.ActivityNotificationsBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.radiobutton.MaterialRadioButton
 
+/**
+ * @brief Obsługuje preferencje powiadomień, uprawnienie systemowe, dźwięk i wibracje.
+ */
 class NotificationsActivity : BaseActivity() {
     private lateinit var binding: ActivityNotificationsBinding
+    /**
+     * @brief Wskazuje, czy po powrocie z ustawień systemowych należy włączyć powiadomienia po uzyskaniu dostępu.
+     */
     private var awaitingEnableFromSettings = false
 
+    /**
+     * @brief Odbiera wynik prośby o uprawnienie, zapisuje preferencję powiadomień i odświeża ekran.
+     */
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -40,6 +53,10 @@ class NotificationsActivity : BaseActivity() {
         updateUi()
     }
 
+    /**
+     * @brief Przywraca stan oczekiwania na dostęp i konfiguruje kontrolki ustawień powiadomień.
+     * @param savedInstanceState Zapisany stan aktywności lub null, jeśli nie ma zapisanego stanu.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (isFinishing) return
@@ -81,11 +98,18 @@ class NotificationsActivity : BaseActivity() {
         }
     }
 
+    /**
+     * @brief Zachowuje informację o oczekiwaniu na powrót z ustawień systemowych.
+     * @param outState Pakiet, do którego zapisywany jest stan aktywności.
+     */
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(STATE_AWAITING_ENABLE, awaitingEnableFromSettings)
         super.onSaveInstanceState(outState)
     }
 
+    /**
+     * @brief Po wznowieniu sprawdza dostęp systemowy, synchronizuje obsługę powiadomień w tle i odświeża ustawienia.
+     */
     override fun onResume() {
         super.onResume()
         if (::binding.isInitialized && !isFinishing) {
@@ -105,11 +129,18 @@ class NotificationsActivity : BaseActivity() {
         }
     }
 
+    /**
+     * @brief Zatrzymuje odsłuch dźwięku powiadomień po opuszczeniu ekranu.
+     */
     override fun onStop() {
         NotificationSoundPlayer.stop()
         super.onStop()
     }
 
+    /**
+     * @brief Włącza powiadomienia po uzyskaniu uprawnienia systemowego.
+     * @details W razie braku dostępu prosi o uprawnienie, jeśli system na to pozwala, lub kieruje do jego ustawień.
+     */
     private fun enableNotifications() {
         if (MessageNotifications.hasPermission(this)) {
             NotificationSettings.setEnabled(this, true)
@@ -119,10 +150,10 @@ class NotificationsActivity : BaseActivity() {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val canAsk = !MessageNotifications.wasPermissionRequested(this) ||
-                ActivityCompat.shouldShowRequestPermissionRationale(
-                    this,
-                    Manifest.permission.POST_NOTIFICATIONS
-                )
+                    ActivityCompat.shouldShowRequestPermissionRationale(
+                        this,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    )
             if (canAsk) {
                 MessageNotifications.markPermissionRequested(this)
                 permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -132,6 +163,9 @@ class NotificationsActivity : BaseActivity() {
         showOpenSystemSettingsDialog()
     }
 
+    /**
+     * @brief Wyświetla informację o braku dostępu lub umożliwia przejście do ustawień systemowych w celu jego cofnięcia.
+     */
     private fun handleRevokeAccessClick() {
         if (!MessageNotifications.hasPermission(this)) {
             MaterialAlertDialogBuilder(this)
@@ -153,6 +187,9 @@ class NotificationsActivity : BaseActivity() {
             .show()
     }
 
+    /**
+     * @brief Proponuje przejście do ustawień Androida w celu przyznania dostępu do powiadomień.
+     */
     private fun showOpenSystemSettingsDialog() {
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.notifications_messages_title)
@@ -165,6 +202,9 @@ class NotificationsActivity : BaseActivity() {
             .show()
     }
 
+    /**
+     * @brief Otwiera ustawienia powiadomień aplikacji, a w razie niepowodzenia jej ogólne ustawienia systemowe.
+     */
     private fun openAppNotificationSettings() {
         val notificationSettings = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
             putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
@@ -178,9 +218,16 @@ class NotificationsActivity : BaseActivity() {
         }
     }
 
+    /**
+     * @brief Sprawdza, czy powiadomienia mogą być wyświetlane.
+     * @return true, jeśli preferencja konta jest włączona i system przyznaje dostęp do powiadomień.
+     */
     private fun isNotificationsActive(): Boolean =
         NotificationSettings.isEnabled(this) && MessageNotifications.hasPermission(this)
 
+    /**
+     * @brief Aktualizuje wskazania przełączników, nazwę dźwięku i stan dostępu systemowego.
+     */
     private fun updateUi() {
         updateNotificationsSwitch()
         updateSoundValue()
@@ -188,6 +235,9 @@ class NotificationsActivity : BaseActivity() {
         updateRevokeAccessValue()
     }
 
+    /**
+     * @brief Ustawia przełącznik i etykietę zgodnie z bieżącym stanem powiadomień.
+     */
     private fun updateNotificationsSwitch() {
         val enabled = isNotificationsActive()
         binding.notificationsMessagesSwitch.isChecked = enabled
@@ -196,6 +246,9 @@ class NotificationsActivity : BaseActivity() {
         )
     }
 
+    /**
+     * @brief Wyświetla nazwę wybranego dźwięku z osobną etykietą dla trybu cichego z wibracjami.
+     */
     private fun updateSoundValue() {
         val sound = NotificationSettings.getSound(this)
         val hapticsEnabled = NotificationSettings.isHapticsEnabled(this)
@@ -206,6 +259,9 @@ class NotificationsActivity : BaseActivity() {
         }
     }
 
+    /**
+     * @brief Synchronizuje przełącznik i etykietę wibracji z preferencją konta.
+     */
     private fun updateHapticsSwitch() {
         val enabled = NotificationSettings.isHapticsEnabled(this)
         binding.notificationsHapticsSwitch.isChecked = enabled
@@ -214,6 +270,9 @@ class NotificationsActivity : BaseActivity() {
         )
     }
 
+    /**
+     * @brief Wyświetla aktualny stan uprawnienia systemowego do powiadomień.
+     */
     private fun updateRevokeAccessValue() {
         val hasAccess = MessageNotifications.hasPermission(this)
         binding.notificationsRevokeValue.setText(
@@ -221,6 +280,10 @@ class NotificationsActivity : BaseActivity() {
         )
     }
 
+    /**
+     * @brief Wyświetla listę dźwięków z możliwością odsłuchu.
+     * @details Po zatwierdzeniu zapisuje wybrany dźwięk, aktualizuje kanały powiadomień i zmienia etykietę na ekranie.
+     */
     private fun showSoundPicker() {
         val sounds = NotificationSound.entries
         var selectedIndex = sounds.indexOf(NotificationSettings.getSound(this)).coerceAtLeast(0)

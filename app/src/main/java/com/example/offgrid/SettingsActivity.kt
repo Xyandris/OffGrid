@@ -1,3 +1,7 @@
+/**
+ * @file offgrid/SettingsActivity.kt
+ * @brief Wyświetla główny ekran ustawień oraz informacje o koncie.
+ */
 package com.example.offgrid
 
 import android.content.Intent
@@ -8,9 +12,15 @@ import com.example.offgrid.databinding.ActivitySettingsBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.firebase.auth.FirebaseAuth
 
+/**
+ * @brief Obsługuje ustawienia wyglądu, nawigację do ustawień szczegółowych i wylogowanie.
+ */
 class SettingsActivity : BaseActivity() {
     private lateinit var binding: ActivitySettingsBinding
     private val auth by lazy { FirebaseAuth.getInstance() }
+    /**
+     * @brief Aktualizuje nazwę, adres e-mail i literę awatara na podstawie bieżącego stanu konta Firebase.
+     */
     private val accountListener = FirebaseAuth.AuthStateListener { firebase ->
         val user = firebase.currentUser
         val email = user?.email.orEmpty()
@@ -31,16 +41,26 @@ class SettingsActivity : BaseActivity() {
             (name ?: email).firstOrNull()?.uppercase() ?: "?"
     }
 
+    /**
+     * @brief Rejestruje nasłuch zmian stanu konta, gdy ekran ustawień jest aktywny.
+     */
     override fun onStart() {
         super.onStart()
         if (!isFinishing) auth.addAuthStateListener(accountListener)
     }
 
+    /**
+     * @brief Wyrejestrowuje nasłuch zmian stanu konta przy opuszczaniu ekranu.
+     */
     override fun onStop() {
         auth.removeAuthStateListener(accountListener)
         super.onStop()
     }
 
+    /**
+     * @brief Konfiguruje widok ustawień, wybór motywu oraz akcje związane z nawigacją i kontem.
+     * @param savedInstanceState Zapisany stan aktywności lub null, jeśli nie ma zapisanego stanu.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (isFinishing) return
@@ -119,6 +139,11 @@ class SettingsActivity : BaseActivity() {
         }
     }
 
+    /**
+     * @brief Wyświetla okno informacji w ustawieniach.
+     * @param titleRes Identyfikator zasobu tekstowego tytułu.
+     * @param message Tekst komunikatu.
+     */
     private fun showSettingsInfo(titleRes: Int, message: String) {
         MaterialAlertDialogBuilder(this)
             .setTitle(titleRes)

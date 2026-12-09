@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--!
+    @file res/layout/activity_notifications.xml
+    @brief Układ ekranu ustawień powiadomień o wiadomościach.
+    @details Zawiera przełączniki powiadomień i wibracji, wybór dźwięku oraz pozycję dostępu systemowego. Kontrolki obsługuje `NotificationsActivity`.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -20,6 +25,7 @@
         android:paddingEnd="12dp"
         android:paddingTop="20dp"
         android:paddingBottom="20dp">
+        <!--! @brief Przycisk powrotu do głównego ekranu ustawień. -->
         <ImageButton
             android:id="@+id/notifications_back"
             style="@style/Widget.OffGrid.IconButton"
@@ -48,6 +54,7 @@
             android:paddingStart="20dp"
             android:paddingEnd="20dp"
             android:paddingBottom="20dp">
+            <!--! @brief Sekcja włączania powiadomień o wiadomościach i odczytu ich aktualnego stanu. -->
             <LinearLayout
                 android:id="@+id/notifications_messages"
                 android:layout_width="match_parent"
@@ -96,6 +103,7 @@
                 android:layout_height="1dp"
                 android:background="@color/offgrid_divider"
                 android:importantForAccessibility="no" />
+            <!--! @brief Klikalny wiersz otwierający wybór dźwięku i pokazujący bieżącą opcję. -->
             <LinearLayout
                 android:id="@+id/notifications_sounds"
                 android:layout_width="match_parent"
@@ -140,6 +148,7 @@
                 android:layout_height="1dp"
                 android:background="@color/offgrid_divider"
                 android:importantForAccessibility="no" />
+            <!--! @brief Sekcja zmiany ustawienia wibracji powiadomień. -->
             <LinearLayout
                 android:id="@+id/notifications_haptics"
                 android:layout_width="match_parent"
@@ -188,6 +197,7 @@
                 android:layout_height="1dp"
                 android:background="@color/offgrid_divider"
                 android:importantForAccessibility="no" />
+            <!--! @brief Wiersz stanu uprawnienia z możliwością przejścia do ustawień Androida w celu cofnięcia dostępu. -->
             <LinearLayout
                 android:id="@+id/notifications_revoke_access"
                 android:layout_width="match_parent"
@@ -234,6 +244,7 @@
                 android:importantForAccessibility="no" />
         </LinearLayout>
     </ScrollView>
+    <!--! @brief Wspólny dolny pasek nawigacji z aktywną zakładką ustawień. -->
     <include
         android:id="@+id/bottomNavigation"
         layout="@layout/bottom_navigation"

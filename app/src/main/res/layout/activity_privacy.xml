@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--!
+    @file res/layout/activity_privacy.xml
+    @brief Układ ekranu ustawień prywatności OffGrid.
+    @details Zawiera przełącznik blokady aplikacji oraz pozycje informacyjne o ostatniej aktywności i potwierdzeniach odczytu. Kontrolki obsługuje `PrivacyActivity`.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -20,6 +25,7 @@
         android:paddingEnd="12dp"
         android:paddingTop="20dp"
         android:paddingBottom="20dp">
+        <!--! @brief Przycisk powrotu do głównego ekranu ustawień. -->
         <ImageButton
             android:id="@+id/privacy_back"
             style="@style/Widget.OffGrid.IconButton"
@@ -48,6 +54,7 @@
             android:paddingStart="20dp"
             android:paddingEnd="20dp"
             android:paddingBottom="20dp">
+            <!--! @brief Sekcja blokady aplikacji z przełącznikiem i etykietą bieżącego stanu. -->
             <LinearLayout
                 android:id="@+id/privacy_biometrics"
                 android:layout_width="match_parent"
@@ -96,6 +103,7 @@
                 android:layout_height="1dp"
                 android:background="@color/offgrid_divider"
                 android:importantForAccessibility="no" />
+            <!--! @brief Klikalny wiersz otwierający informację o ostatniej aktywności. -->
             <LinearLayout
                 android:id="@+id/privacy_last_seen"
                 android:layout_width="match_parent"
@@ -128,6 +136,7 @@
                 android:layout_height="1dp"
                 android:background="@color/offgrid_divider"
                 android:importantForAccessibility="no" />
+            <!--! @brief Klikalny wiersz otwierający informację o potwierdzeniach odczytu. -->
             <LinearLayout
                 android:id="@+id/privacy_read_receipts"
                 android:layout_width="match_parent"
@@ -162,6 +171,7 @@
                 android:importantForAccessibility="no" />
         </LinearLayout>
     </ScrollView>
+    <!--! @brief Wspólny dolny pasek nawigacji z aktywną zakładką ustawień. -->
     <include
         android:id="@+id/bottomNavigation"
         layout="@layout/bottom_navigation"

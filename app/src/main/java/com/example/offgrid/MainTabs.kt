@@ -1,3 +1,7 @@
+/**
+ * @file offgrid/MainTabs.kt
+ * @brief Definiuje główne zakładki i konfiguruje dolny pasek nawigacji.
+ */
 package com.example.offgrid
 
 import android.graphics.Typeface
@@ -5,6 +9,10 @@ import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import com.example.offgrid.databinding.BottomNavigationBinding
 
+/**
+ * @brief Główne zakładki w kolejności odpowiadającej przyciskom od lewej do prawej.
+ * @param activityClass Klasa aktywności otwieranej po wybraniu zakładki.
+ */
 internal enum class MainTab(val activityClass: Class<out AppCompatActivity>) {
     CHATS(MainActivity::class.java),
     SEARCH(SearchActivity::class.java),
@@ -12,6 +20,12 @@ internal enum class MainTab(val activityClass: Class<out AppCompatActivity>) {
     SETTINGS(SettingsActivity::class.java)
 }
 
+/**
+ * @brief Podłącza przyciski nawigacji, zaznacza bieżącą zakładkę i aktualizuje licznik nieprzeczytanych wiadomości.
+ * @param navigation Widoki dolnego paska nawigacji.
+ * @param currentTab Zakładka powiązana z wyświetlanym ekranem.
+ * @details Aktualizuje także opis przycisku rozmów dla usług dostępności.
+ */
 internal fun AppCompatActivity.bindMainTabs(
     navigation: BottomNavigationBinding,
     currentTab: MainTab

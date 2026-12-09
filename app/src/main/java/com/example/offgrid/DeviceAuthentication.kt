@@ -1,3 +1,7 @@
+/**
+ * @file offgrid/DeviceAuthentication.kt
+ * @brief Obsługuje uwierzytelnianie za pomocą zabezpieczeń urządzenia.
+ */
 package com.example.offgrid
 
 import android.app.KeyguardManager
@@ -10,11 +14,26 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 
+/**
+ * @brief Przechowuje stan próby uwierzytelnienia pomimo zmian konfiguracji aktywności.
+ */
 internal class AuthenticationState : ViewModel() {
+    /**
+     * @brief Wskazuje, czy trwa próba uwierzytelnienia.
+     */
     var running = false
+    /**
+     * @brief Wskazuje, czy podczas bieżącego otwarcia ekranu podjęto już próbę uwierzytelnienia.
+     */
     var hasAttempted = false
 }
 
+/**
+ * @brief Uruchamia systemowe uwierzytelnianie biometrią lub kodem, wzorem albo hasłem urządzenia.
+ * @param activity Aktywność wyświetlająca systemowy dialog.
+ * @param onSuccess Wywołanie zwrotne po udanym uwierzytelnieniu, gdy aktywność jest co najmniej w stanie STARTED.
+ * @param onMessage Wywołanie zwrotne przekazujące komunikat do wyświetlenia.
+ */
 internal class DeviceAuthentication(
     private val activity: AppCompatActivity,
     private val onSuccess: () -> Unit,
@@ -22,7 +41,13 @@ internal class DeviceAuthentication(
 ) {
     private val keyguard = activity.getSystemService(KeyguardManager::class.java)
     private val state = ViewModelProvider(activity)[AuthenticationState::class.java]
+    /**
+     * @brief Wskazuje, czy odnotowano już próbę uwierzytelnienia.
+     */
     val hasAttempted: Boolean get() = state.hasAttempted
+    /**
+     * @brief Wskazuje, czy system zgłasza skonfigurowaną bezpieczną blokadę urządzenia.
+     */
     val hasDeviceLock: Boolean get() = keyguard?.isDeviceSecure == true
 
     private val prompt = BiometricPrompt(
@@ -60,6 +85,10 @@ internal class DeviceAuthentication(
         }
     )
 
+    /**
+     * @brief Rozpoczyna uwierzytelnianie, gdy aktywność jest wznowiona i żadna próba nie trwa.
+     * @details Jeśli urządzenie nie ma bezpiecznej blokady, przekazuje komunikat przez onMessage.
+     */
     fun authenticate() {
         if (state.running || !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
         state.hasAttempted = true
@@ -75,6 +104,9 @@ internal class DeviceAuthentication(
             .build())
     }
 
+    /**
+     * @brief Zeruje informację o próbie przed kolejnym otwarciem ekranu, o ile uwierzytelnianie już się zakończyło.
+     */
     fun prepareForNextOpen() {
         if (!state.running) state.hasAttempted = false
     }

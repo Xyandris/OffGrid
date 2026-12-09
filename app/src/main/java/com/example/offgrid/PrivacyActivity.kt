@@ -1,3 +1,7 @@
+/**
+ * @file offgrid/PrivacyActivity.kt
+ * @brief Wyświetla ustawienia prywatności i blokady aplikacji.
+ */
 package com.example.offgrid
 
 import android.os.Bundle
@@ -6,9 +10,16 @@ import android.widget.Toast
 import com.example.offgrid.databinding.ActivityPrivacyBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
+/**
+ * @brief Wyświetla informacje o prywatności i umożliwia zmianę ustawienia blokady aplikacji.
+ */
 class PrivacyActivity : BaseActivity() {
     private lateinit var binding: ActivityPrivacyBinding
 
+    /**
+     * @brief Inicjalizuje ekran i wymaga uwierzytelnienia przy włączaniu blokady aplikacji.
+     * @param savedInstanceState Zapisany stan aktywności lub null, jeśli nie ma zapisanego stanu.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (isFinishing) return
@@ -43,11 +54,17 @@ class PrivacyActivity : BaseActivity() {
         }
     }
 
+    /**
+     * @brief Po wznowieniu synchronizuje widok z aktualnym stanem blokady aplikacji.
+     */
     override fun onResume() {
         super.onResume()
         if (::binding.isInitialized && !isFinishing) updateBiometrics()
     }
 
+    /**
+     * @brief Aktualizuje przełącznik, etykietę i flagę FLAG_SECURE zgodnie z ustawieniem blokady.
+     */
     private fun updateBiometrics() {
         val enabled = AppLock.isEnabled(this)
         val screen = binding
@@ -60,6 +77,11 @@ class PrivacyActivity : BaseActivity() {
         window.setFlags(if (enabled) secure else 0, secure)
     }
 
+    /**
+     * @brief Wyświetla dialog z informacją o wybranej opcji prywatności.
+     * @param titleRes Identyfikator zasobu tekstowego tytułu.
+     * @param messageRes Identyfikator zasobu tekstowego wiadomości.
+     */
     private fun showPrivacyInfo(titleRes: Int, messageRes: Int) {
         MaterialAlertDialogBuilder(this)
             .setTitle(titleRes)

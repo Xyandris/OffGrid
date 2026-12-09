@@ -1,3 +1,7 @@
+/**
+ * @file offgrid/LockActivity.kt
+ * @brief Wyświetla ekran blokady aplikacji i obsługuje jej odblokowanie.
+ */
 package com.example.offgrid
 
 import android.os.Bundle
@@ -8,9 +12,16 @@ import androidx.lifecycle.Lifecycle
 import com.example.offgrid.databinding.ActivityLockBinding
 import com.google.firebase.auth.FirebaseAuth
 
+/**
+ * @brief Zasłania aplikację do czasu uwierzytelnienia użytkownika przy użyciu zabezpieczeń urządzenia.
+ */
 class LockActivity : AppCompatActivity() {
     private lateinit var authentication: DeviceAuthentication
 
+    /**
+     * @brief Sprawdza sesję i stan blokady oraz przygotowuje chroniony ekran uwierzytelniania.
+     * @param savedInstanceState Zapisany stan aktywności lub null, jeśli nie ma zapisanego stanu.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (FirebaseAuth.getInstance().currentUser == null) {
@@ -36,6 +47,9 @@ class LockActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
     }
 
+    /**
+     * @brief Po powrocie na ekran ponownie sprawdza sesję i blokadę, a w razie potrzeby uruchamia pierwszą próbę uwierzytelnienia.
+     */
     override fun onResume() {
         super.onResume()
         if (isFinishing) return
@@ -53,6 +67,9 @@ class LockActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * @brief Przy opuszczaniu ekranu przygotowuje uwierzytelnianie na kolejne otwarcie, z pominięciem zmian konfiguracji.
+     */
     override fun onStop() {
         if (!isChangingConfigurations && ::authentication.isInitialized) {
             authentication.prepareForNextOpen()
