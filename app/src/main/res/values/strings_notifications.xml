@@ -16,7 +16,7 @@
     <string name="notification_channel_service_name">Background connection</string>
     <string name="notification_channel_service_description">Keeps message notifications active when the app is closed</string>
     <string name="notification_service_title">OffGrid</string>
-    <string name="notification_service_text">Listening for new messages</string>
+    <string name="notification_service_text">Checking for new messages</string>
     <string name="notification_new_message_fallback">New message</string>
     <string name="notifications_on">ON</string>
     <string name="notifications_off">OFF</string>

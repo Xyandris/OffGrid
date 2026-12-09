@@ -98,15 +98,13 @@ internal object MessageNotifications {
     fun syncBackgroundState(context: Context, allowStartService: Boolean = false) {
         val app = context.applicationContext
         initialize(app)
+        stopBackgroundService(app)
+        cancelServiceNotification(app)
         if (shouldRunBackgroundService(app)) {
             ensureListenerAttached()
             MessageNotificationsPollReceiver.scheduleNext(app)
             MessageNotificationsWorker.schedulePeriodic(app)
-            if (allowStartService) {
-                startBackgroundService(app)
-            }
         } else {
-            stopBackgroundService(app)
             MessageNotificationsPollReceiver.cancel(app)
             MessageNotificationsWorker.cancel(app)
         }
@@ -394,10 +392,11 @@ internal object MessageNotifications {
             return
         }
 
+        stopBackgroundService(app)
+        cancelServiceNotification(app)
         if (shouldRunBackgroundService(app)) {
             MessageNotificationsPollReceiver.scheduleNext(app)
             MessageNotificationsWorker.schedulePeriodic(app)
-            startBackgroundService(app)
         }
 
         listener = ChatRepository.listenConversations(uid) { snapshot, error ->
@@ -411,19 +410,14 @@ internal object MessageNotifications {
         }
     }
 
-    private fun startBackgroundService(context: Context) {
-        val intent = Intent(context, MessageNotificationsService::class.java)
-        try {
-            ContextCompat.startForegroundService(context, intent)
-        } catch (error: Exception) {
-            Log.w("OffGridNotifications", "Background service deferred to alarm/worker", error)
-        }
-    }
-
     private fun stopBackgroundService(context: Context) {
         runCatching {
             context.stopService(Intent(context, MessageNotificationsService::class.java))
         }
+    }
+
+    private fun cancelServiceNotification(context: Context) {
+        NotificationManagerCompat.from(context.applicationContext).cancel(SERVICE_NOTIFICATION_ID)
     }
 
     private fun isViewingChat(context: Context, chatId: String): Boolean {
