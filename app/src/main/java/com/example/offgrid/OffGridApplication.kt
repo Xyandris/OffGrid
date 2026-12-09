@@ -148,7 +148,10 @@ class OffGridApplication : Application(),
      */
     override fun onActivityStopped(activity: Activity) {
         visibleActivities = (visibleActivities - 1).coerceAtLeast(0)
-        if (visibleActivities == 0 && !activity.isChangingConfigurations) AppLock.lock()
+        if (visibleActivities == 0 && !activity.isChangingConfigurations) {
+            AppLock.lock()
+            MessageNotifications.onAppBackgrounded(this)
+        }
         updateLightSensor()
     }
 

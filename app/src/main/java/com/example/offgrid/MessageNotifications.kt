@@ -1,8 +1,9 @@
 /**
  * @file app/src/main/java/com/example/offgrid/MessageNotifications.kt
  * @brief Nasłuch przychodzących wiadomości, synchronizacja stanu w tle i powiadomienia systemowe.
- * @details Zapisuje ostatnio obsłużone ID wiadomości w SharedPreferences, dzięki czemu powiadomienia
- *          działają także po zamknięciu aplikacji (przez usługę w tle i WorkManager) i bez duplikatów.
+ * @details Zapisuje ostatnio obsłużone ID wiadomości w SharedPreferences oraz utrzymuje ciągły nasłuch
+ *          (usługa w tle, cykliczny AlarmManager i WorkManager), dzięki czemu powiadomienia działają
+ *          cały czas bez konieczności wcześniejszego uruchamiania aplikacji.
  */
 package com.example.offgrid
 
@@ -25,7 +26,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.ListenerRegistration
 
 /**
- * @brief Singleton zarządzający kanałami, nasłuchem na żywo, usługą w tle i pracownikiem WorkManager.
+ * @brief Singleton zarządzający kanałami, nasłuchem na żywo, usługą w tle, AlarmManagerem i WorkManagerem.
  */
 internal object MessageNotifications {
     internal const val SERVICE_NOTIFICATION_ID = 1001
@@ -48,7 +49,7 @@ internal object MessageNotifications {
     }
 
     /**
-     * @brief Inicjalizuje kanały powiadomień, nasłuch sesji oraz okresowe sprawdzanie w tle.
+     * @brief Inicjalizuje kanały powiadomień, nasłuch sesji oraz ciągłe sprawdzanie w tle.
      */
     @Synchronized
     fun initialize(context: Context) {
@@ -62,11 +63,22 @@ internal object MessageNotifications {
     }
 
     /**
-     * @brief Wywoływane po wejściu aplikacji na pierwszy plan — bezpiecznie uruchamia usługę w tle.
+     * @brief Wywoływane po wejściu aplikacji na pierwszy plan — uruchamia nasłuch i usługę w tle.
      */
     fun onAppForegrounded(context: Context) {
         initialize(context)
         syncBackgroundState(context, allowStartService = true)
+    }
+
+    /**
+     * @brief Wywoływane po przejściu aplikacji do tła — upewnia się, że harmonogram sprawdzania jest aktywny.
+     */
+    fun onAppBackgrounded(context: Context) {
+        initialize(context)
+        if (shouldRunBackgroundService(context)) {
+            MessageNotificationsPollReceiver.scheduleNext(context)
+            MessageNotificationsWorker.schedulePeriodic(context)
+        }
     }
 
     /**
@@ -81,19 +93,21 @@ internal object MessageNotifications {
     }
 
     /**
-     * @brief Uruchamia lub zatrzymuje usługę w tle i WorkManager zgodnie z sesją, uprawnieniem i suwakiem.
+     * @brief Uruchamia lub zatrzymuje nasłuch w tle, AlarmManager i WorkManager zgodnie ze stanem konta.
      */
     fun syncBackgroundState(context: Context, allowStartService: Boolean = false) {
         val app = context.applicationContext
         initialize(app)
         if (shouldRunBackgroundService(app)) {
             ensureListenerAttached()
+            MessageNotificationsPollReceiver.scheduleNext(app)
             MessageNotificationsWorker.schedulePeriodic(app)
             if (allowStartService) {
                 startBackgroundService(app)
             }
         } else {
             stopBackgroundService(app)
+            MessageNotificationsPollReceiver.cancel(app)
             MessageNotificationsWorker.cancel(app)
         }
     }
@@ -310,7 +324,7 @@ internal object MessageNotifications {
     }
 
     /**
-     * @brief Przetwarza listę rozmów (z nasłuchu na żywo lub z WorkManager) i wysyła powiadomienia.
+     * @brief Przetwarza listę rozmów (z nasłuchu na żywo, AlarmManagera lub WorkManagera) i wysyła powiadomienia.
      */
     @Synchronized
     fun processConversations(
@@ -375,16 +389,15 @@ internal object MessageNotifications {
         if (uid == null) {
             cancelAll(app)
             stopBackgroundService(app)
+            MessageNotificationsPollReceiver.cancel(app)
             MessageNotificationsWorker.cancel(app)
             return
         }
 
         if (shouldRunBackgroundService(app)) {
+            MessageNotificationsPollReceiver.scheduleNext(app)
             MessageNotificationsWorker.schedulePeriodic(app)
-            val offGridApp = app as? OffGridApplication
-            if (offGridApp?.isInForeground == true) {
-                startBackgroundService(app)
-            }
+            startBackgroundService(app)
         }
 
         listener = ChatRepository.listenConversations(uid) { snapshot, error ->
@@ -403,7 +416,7 @@ internal object MessageNotifications {
         try {
             ContextCompat.startForegroundService(context, intent)
         } catch (error: Exception) {
-            Log.w("OffGridNotifications", "Could not start background notifications service", error)
+            Log.w("OffGridNotifications", "Background service deferred to alarm/worker", error)
         }
     }
 

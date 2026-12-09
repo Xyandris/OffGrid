@@ -1,6 +1,6 @@
 /**
  * @file app/src/main/java/com/example/offgrid/MessageNotificationsWorker.kt
- * @brief Zadanie WorkManager sprawdzające nowe wiadomości, gdy proces aplikacji został zamknięty.
+ * @brief Zadanie WorkManager sprawdzające nowe wiadomości i podtrzymujące pętlę sprawdzania w tle.
  */
 package com.example.offgrid
 
@@ -20,7 +20,7 @@ import com.google.firebase.auth.FirebaseAuth
 import java.util.concurrent.TimeUnit
 
 /**
- * @brief Pobiera rozmowy z serwera Firestore w tle i publikuje powiadomienia o nieobsłużonych wiadomościach.
+ * @brief Pobiera rozmowy z serwera Firestore w tle i podtrzymuje harmonogram powiadomień.
  */
 class MessageNotificationsWorker(
     appContext: Context,
@@ -29,12 +29,15 @@ class MessageNotificationsWorker(
 
     override fun doWork(): Result {
         val context = applicationContext
-        MessageNotifications.ensureChannels(context)
+        MessageNotifications.initialize(context)
 
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return Result.success()
         if (!NotificationSettings.isEnabled(context) || !MessageNotifications.hasPermission(context)) {
+            MessageNotificationsPollReceiver.cancel(context)
             return Result.success()
         }
+
+        MessageNotificationsPollReceiver.scheduleNext(context)
 
         return try {
             val conversations = Tasks.await(ChatRepository.fetchConversations(uid), 25, TimeUnit.SECONDS)

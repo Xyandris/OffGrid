@@ -1,6 +1,6 @@
 /**
  * @file app/src/main/java/com/example/offgrid/MessageNotificationsService.kt
- * @brief Usługa w tle utrzymująca nasłuch Firestore, aby powiadomienia przychodziły po zamknięciu aplikacji.
+ * @brief Usługa w tle utrzymująca nasłuch Firestore, aby powiadomienia przychodziły cały czas.
  */
 package com.example.offgrid
 
@@ -28,16 +28,32 @@ class MessageNotificationsService : Service() {
 
         MessageNotifications.initialize(this)
         MessageNotifications.ensureListenerAttached()
+        MessageNotificationsPollReceiver.scheduleNext(this)
         MessageNotificationsWorker.schedulePeriodic(this)
         return START_STICKY
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (MessageNotifications.shouldRunBackgroundService(this)) {
+            MessageNotificationsPollReceiver.scheduleNext(
+                this,
+                MessageNotificationsPollReceiver.IMMEDIATE_DELAY_MS
+            )
             MessageNotificationsWorker.schedulePeriodic(this)
             MessageNotificationsWorker.enqueueBackupCheck(this)
         }
         super.onTaskRemoved(rootIntent)
+    }
+
+    override fun onDestroy() {
+        if (MessageNotifications.shouldRunBackgroundService(this)) {
+            MessageNotificationsPollReceiver.scheduleNext(
+                this,
+                MessageNotificationsPollReceiver.IMMEDIATE_DELAY_MS
+            )
+            MessageNotificationsWorker.schedulePeriodic(this)
+        }
+        super.onDestroy()
     }
 
     private fun startForegroundCompat() {
