@@ -1,7 +1,7 @@
 /**
  * @file app/src/main/java/com/example/offgrid/ChatSendViewModel.kt
  * @brief Stan szkicu i wysyłania wiadomości niezależny od obrotu ekranu.
- * @details Oddziela oczekujący zapis Firestore od instancji ChatActivity i zachowuje tekst po błędzie.
+ * @details Przekazuje aktualny stan rozmowy do repozytorium i zachowuje szkic podczas wysyłania prośby lub wiadomości.
  */
 
 package com.example.offgrid
@@ -29,9 +29,14 @@ internal class ChatSendViewModel : ViewModel() {
      */
     var failed = false
         private set
-    /** Rozróżnia status tekstu i punktu, bez modyfikowania szkicu tekstowego. */
+    /**
+     * @brief Wartość true oznacza wysyłanie lokalizacji bez kasowania szkicu tekstowego.
+     */
     var lastSendWasLocation = false
         private set
+    /**
+     * @brief Punkt zachowany po nieudanej wysyłce lokalizacji albo null.
+     */
     var failedLocation: ChatLocation? = null
         private set
     /**
@@ -41,18 +46,18 @@ internal class ChatSendViewModel : ViewModel() {
 
     /**
      * @brief Rozpoczyna wysyłanie bieżącego szkicu do wybranej rozmowy.
-     * @details Pomija wywołanie podczas trwającej wysyłki oraz dla pustego lub zbyt długiego tekstu.
+     * @details Sprawdza stan prośby, trwającą wysyłkę i długość szkicu.
      *          Po sukcesie czyści szkic; przy błędzie zachowuje go do ponownej próby i powiadamia obserwatora.
-     * @param chatId Identyfikator rozmowy docelowej.
+     * @param chat Rozmowa docelowa wraz ze stanem prośby.
      */
-    fun send(chatId: String) {
-        if (sending || draft.isBlank() || draft.trim().length > ChatRepository.MAX_MESSAGE_LENGTH) return
+    fun send(chat: Conversation) {
+        if (!chat.state.canSend || sending || draft.isBlank() || draft.trim().length > ChatRepository.MAX_MESSAGE_LENGTH) return
         sending = true
         failed = false
         lastSendWasLocation = false
         failedLocation = null
         onChanged?.invoke()
-        ChatRepository.sendMessage(chatId, draft).addOnCompleteListener { task ->
+        ChatRepository.sendMessage(chat, draft).addOnCompleteListener { task ->
             sending = false
             failed = !task.isSuccessful
 
@@ -61,15 +66,21 @@ internal class ChatSendViewModel : ViewModel() {
         }
     }
 
-    /** Wysyła dokładnie potwierdzony punkt. Obrót ekranu nie powtarza zapisu. */
-    fun sendLocation(chatId: String, location: ChatLocation) {
-        if (sending) return
+    /**
+     * @brief Wysyła potwierdzony punkt jako pierwszą wiadomość lub w zaakceptowanym czacie.
+     * @details Zachowuje szkic tekstowy. Po błędzie przechowuje ten sam punkt do ponownej próby.
+     * @param chat Aktualny podgląd rozmowy ze stanem prośby.
+     * @param location Punkt wybrany przez użytkownika.
+     * @see ChatRepository.sendLocation
+     */
+    fun sendLocation(chat: Conversation, location: ChatLocation) {
+        if (!chat.state.canSend || sending) return
         sending = true
         failed = false
         lastSendWasLocation = true
         failedLocation = null
         onChanged?.invoke()
-        ChatRepository.sendLocation(chatId, location).addOnCompleteListener { task ->
+        ChatRepository.sendLocation(chat, location).addOnCompleteListener { task ->
             sending = false
             failed = !task.isSuccessful
             failedLocation = if (task.isSuccessful) null else location
@@ -78,8 +89,13 @@ internal class ChatSendViewModel : ViewModel() {
         }
     }
 
-    fun retryLocation(chatId: String) {
-        failedLocation?.let { sendLocation(chatId, it) }
+    /**
+     * @brief Ponawia zapis wcześniej potwierdzonego punktu bez kolejnego pomiaru.
+     * @param chat Aktualny podgląd rozmowy, dla której ponawiana jest wysyłka.
+     * @see sendLocation
+     */
+    fun retryLocation(chat: Conversation) {
+        failedLocation?.let { sendLocation(chat, it) }
     }
 
     /**
