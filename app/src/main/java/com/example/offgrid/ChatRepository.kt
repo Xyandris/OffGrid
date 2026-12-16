@@ -1,7 +1,7 @@
 /**
  * @file app/src/main/java/com/example/offgrid/ChatRepository.kt
- * @brief Modele i operacje prywatnych czatów w Firestore.
- * @details Udostępnia transakcję tworzenia rozmowy, nasłuch list i atomowy zapis wiadomości wraz z podglądem.
+ * @brief Modele próśb o rozmowę i prywatnych czatów w Firestore.
+ * @details Rozdziela prośby od zaakceptowanych rozmów. Zapisuje pierwszą wiadomość, decyzję adresata i kolejne wiadomości.
  */
 
 package com.example.offgrid
@@ -20,12 +20,145 @@ import com.google.firebase.firestore.Source
 import java.util.Date
 
 /**
- * @brief Podgląd rozmowy prezentowany na ekranie listy czatów.
+ * @brief Stan prywatnej rozmowy z perspektywy bieżącego konta.
+ * @details Pierwsza wiadomość wyznacza nadawcę i adresata. Dopóki prośba oczekuje na decyzję,
+ *          żadna ze stron nie może dodać drugiej wiadomości.
+ * @see RequestAction
+ * @see ChatRepository.respondToRequest
+ */
+internal enum class ChatState {
+    /**
+     * @brief Brak wiadomości. Pierwsza wysyłka utworzy prośbę.
+     */
+    NEW,
+    /**
+     * @brief Odebrana prośba wymagająca decyzji bieżącego użytkownika.
+     */
+    INCOMING,
+    /**
+     * @brief Wysłana prośba oczekująca na decyzję adresata.
+     */
+    OUTGOING,
+    /**
+     * @brief Rozmowa widoczna w Chats, dostępna dla obu uczestników.
+     */
+    ACCEPTED,
+    /**
+     * @brief Blokada ustawiona przez bieżącego użytkownika.
+     */
+    BLOCKED_BY_ME,
+    /**
+     * @brief Blokada ustawiona przez rozmówcę.
+     */
+    BLOCKED;
+
+    /**
+     * @brief Wartość true pozwala wysłać pierwszą wiadomość lub pisać w przyjętej rozmowie.
+     */
+    val canSend get() = this == NEW || this == ACCEPTED
+    /**
+     * @brief Wartość true oznacza pozycję widoczną w zakładce Requests.
+     */
+    val isRequest get() = this == INCOMING || this == OUTGOING
+
+    /**
+     * @brief Sprawdza uprawnienie do podjęcia wskazanej decyzji.
+     * @param action Operacja wybrana na ekranie rozmowy.
+     * @return Wartość true dla decyzji adresata lub cofnięcia własnej blokady.
+     */
+    fun allows(action: RequestAction) = when (action) {
+        RequestAction.UNBLOCK -> this == BLOCKED_BY_ME
+        else -> this == INCOMING
+    }
+
+    /**
+     * @brief Nazwy pól i wartości stanu zapisywane w dokumencie chats/{chatId}.
+     */
+    companion object {
+        /**
+         * @brief Klucz pola określającego stan prośby.
+         */
+        const val FIELD = "requestStatus"
+        /**
+         * @brief Stan oczekiwania na decyzję adresata.
+         */
+        const val PENDING_VALUE = "pending"
+        /**
+         * @brief Stan po zaakceptowaniu pierwszej wiadomości.
+         */
+        const val ACCEPTED_VALUE = "accepted"
+        /**
+         * @brief Stan po zablokowaniu nadawcy przez adresata.
+         */
+        const val BLOCKED_VALUE = "blocked"
+
+        /**
+         * @brief Rozpoznaje stan dokumentu z uwzględnieniem kierunku pierwszej wiadomości.
+         * @details Dawny dokument z historią pozostaje aktywny. Pusty dokument utworzony wcześniej
+         *          przez wyszukiwarkę wymaga pierwszej wiadomości i decyzji odbiorcy.
+         * @param status Wartość pola requestStatus lub null dla starego dokumentu.
+         * @param lastId Identyfikator ostatniej wiadomości.
+         * @param sender UID ostatniego nadawcy.
+         * @param uid UID bieżącego użytkownika.
+         * @param peer UID drugiego uczestnika.
+         * @return Rozpoznany stan albo null dla niespójnych danych.
+         */
+        fun from(status: Any?, lastId: String, sender: String, uid: String, peer: String): ChatState? {
+            if (status == null) return if (lastId.isEmpty()) NEW else ACCEPTED
+            if (lastId.isBlank()) return null
+            return when (status) {
+                PENDING_VALUE -> when (sender) {
+                    peer -> INCOMING
+                    uid -> OUTGOING
+                    else -> null
+                }
+                ACCEPTED_VALUE -> ACCEPTED
+                BLOCKED_VALUE -> when (sender) {
+                    peer -> BLOCKED_BY_ME
+                    uid -> BLOCKED
+                    else -> null
+                }
+                else -> null
+            }
+        }
+    }
+}
+
+/**
+ * @brief Decyzje adresata dotyczące pierwszej wiadomości.
+ * @see ChatState.allows
+ * @see ChatRepository.respondToRequest
+ */
+internal enum class RequestAction {
+    /**
+     * @brief Udostępnia historię i możliwość odpowiedzi obu uczestnikom.
+     */
+    ACCEPT,
+    /**
+     * @brief Usuwa bieżącą prośbę i jej wiadomość. Dopuszcza kolejną prośbę.
+     */
+    DECLINE,
+    /**
+     * @brief Ukrywa prośbę i uniemożliwia dalsze wysyłanie do adresata.
+     */
+    BLOCK,
+    /**
+     * @brief Przywraca oczekującą prośbę bez jej automatycznego przyjmowania.
+     */
+    UNBLOCK
+}
+
+/**
+ * @brief Podgląd rozmowy lub prośby dla bieżącego uczestnika.
  * @param id Identyfikator dokumentu chats/{chatId}.
  * @param peerUid UID drugiego uczestnika rozmowy.
  * @param peerName Nazwa drugiego uczestnika zapisana przy tworzeniu rozmowy.
  * @param lastMessageText Treść ostatniej wiadomości albo pusty tekst dla nowej rozmowy.
  * @param updatedAt Data ostatniej aktualizacji, także oszacowana lokalnie, albo null.
+ * @param lastMessageId ID ostatniej wiadomości albo pusty tekst przed pierwszą wysyłką.
+ * @param lastSenderId UID autora ostatniej wiadomości. W prośbie zawsze jest to jej nadawca.
+ * @param state Stan rozmowy z perspektywy zalogowanego uczestnika.
+ * @see ChatState.from
  */
 internal data class Conversation(
     val id: String,
@@ -34,11 +167,12 @@ internal data class Conversation(
     val lastMessageText: String,
     val updatedAt: Date?,
     val lastMessageId: String = "",
-    val lastSenderId: String = ""
+    val lastSenderId: String = "",
+    val state: ChatState
 )
 
 /**
- * @brief Pojedyncza wiadomość odczytana z podkolekcji messages.
+ * @brief Wiadomość z historii lub podgląd pierwszej wiadomości przed akceptacją.
  * @param id Identyfikator dokumentu wiadomości.
  * @param senderId UID autora wiadomości.
  * @param text Treść wiadomości tekstowej.
@@ -69,7 +203,7 @@ internal data class ChatSnapshot<T>(val items: List<T>, val fromCache: Boolean)
 /**
  * @brief Obsługuje tworzenie, nasłuch i zapis prywatnych rozmów w Firestore.
  * @details Przechowuje rozmowy w chats/{chatId}, a ich wiadomości w podkolekcji messages.
- *          Łączy UID bieżącej sesji z transakcją otwarcia oraz atomowym zapisem wiadomości i podglądu.
+ *          Łączy UID bieżącej sesji z transakcją pierwszej wiadomości oraz atomowym zapisem wiadomości i podglądu.
  * @see UserProfiles
  * @see ChatIds
  */
@@ -92,69 +226,89 @@ internal object ChatRepository {
     private val database get() = FirebaseFirestore.getInstance()
 
     /**
-     * @brief Zwraca istniejącą rozmowę lub tworzy nowy dokument dla pary użytkowników.
-     * @details Najpierw synchronizuje własny profil, następnie w transakcji odczytuje dokument rozmowy.
-     *          Dla nowej rozmowy odczytuje oba publiczne profile przed zapisem i zapisuje nazwy uczestników.
-     *          Ponowienie transakcji zapobiega nadpisaniu rozmowy otwartej równocześnie przez drugie konto.
-     * @param peerUid UID drugiego uczestnika, różne od UID zalogowanego użytkownika.
-     * @return Zadanie z identyfikatorem rozmowy albo błędem sesji, profilu, walidacji lub transakcji.
-     * @pre UserProfiles.initialize musi zostać wywołane podczas uruchomienia aplikacji.
-     * @note Pierwsze utworzenie rozmowy wymaga połączenia z serwerem Firestore.
-     * @see UserProfiles.ensureCurrentProfile
+     * @brief Obserwuje stan jednej pary użytkowników niezależnie od sposobu otwarcia czatu.
+     * @details Wejście z Search, Requests, Chats lub powiadomienia korzysta z tej samej ścieżki.
+     *          Samo wybranie osoby nie tworzy dokumentu. Dopiero serwer potwierdza brak rozmowy.
+     * @param uid UID zalogowanego użytkownika.
+     * @param peerUid UID wybranego rozmówcy.
+     * @param onChange Odbiorca aktualnego podglądu albo błędu odczytu.
+     * @return Rejestracja nasłuchu usuwana przy zatrzymaniu ekranu.
      * @see ChatIds.between
      */
-    fun ensureConversation(peerUid: String): Task<String> {
+    fun listenConversation(
+        uid: String,
+        peerUid: String,
+        onChange: (Conversation?, Exception?) -> Unit
+    ): ListenerRegistration {
+        val chatId = ChatIds.between(uid, peerUid)
+        return database.collection("chats").document(chatId)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { doc, error ->
+                when {
+                    error != null -> onChange(null, error)
+                    doc == null -> return@addSnapshotListener
+                    !doc.exists() -> {
+                        if (doc.metadata.isFromCache) {
+                            // Nie zgadujemy, że nie ma blokady, gdy brak danych lokalnych.
+                            onChange(null, IllegalStateException("Waiting for server"))
+                        } else {
+                            onChange(Conversation(chatId, peerUid, peerUid, "", null, state = ChatState.NEW), null)
+                        }
+                    }
+                    else -> {
+                        val chat = parseConversation(uid, doc)
+                        if (chat?.peerUid == peerUid) onChange(chat, null)
+                        else onChange(null, IllegalStateException("Invalid conversation"))
+                    }
+                }
+            }
+    }
+
+    /**
+     * @brief Zapisuje decyzję adresata w transakcji Firestore.
+     * @details Ponownie sprawdza sesję, stan i ID pierwszej wiadomości. Odmowa usuwa prośbę
+     *          razem z wiadomością. Blokada zachowuje prośbę do czasu odblokowania.
+     * @param chat Podgląd prośby widocznej w chwili wyboru decyzji.
+     * @param action Akceptacja, odmowa, blokada lub cofnięcie własnej blokady.
+     * @return Zadanie kończące się po zatwierdzeniu decyzji lub błędem nieaktualnej prośby, sesji albo zapisu.
+     * @note Nadawca nie może sam zatwierdzić prośby ani cofnąć blokady.
+     * @see ChatState.allows
+     */
+    fun respondToRequest(chat: Conversation, action: RequestAction): Task<Unit> {
         val uid = auth.currentUser?.uid
             ?: return Tasks.forException(IllegalStateException("Sign-in required"))
-        if (peerUid.isBlank() || peerUid == uid) {
-            return Tasks.forException(IllegalArgumentException("Choose another user"))
-        }
-        val chatId = ChatIds.between(uid, peerUid)
-        val reference = database.collection("chats").document(chatId)
-        return UserProfiles.ensureCurrentProfile().onSuccessTask {
-            if (auth.currentUser?.uid != uid) {
-                return@onSuccessTask Tasks.forException<String>(IllegalStateException("Session changed"))
-            }
-            database.runTransaction { transaction ->
-                val existing = transaction.get(reference)
-                if (!existing.exists()) {
-                    val members = listOf(uid, peerUid).sorted()
-                    val profiles = members.associateWith { member ->
-                        transaction.get(database.collection("users").document(member))
-                    }
-                    val names = profiles.mapValues { (_, profile) ->
-                        profile.getString("displayName")?.takeIf { it.isNotBlank() }
-                            ?: throw IllegalStateException("Public profile missing")
-                    }
-                    transaction.set(reference, mapOf(
-                        "memberIds" to members,
-                        "memberNames" to names,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp(),
-                        "lastMessageText" to "",
-                        "lastMessageId" to "",
-                        "lastSenderId" to ""
-                    ))
-                } else {
-                    val members = existing.get("memberIds") as? List<*>
-                    check(members?.toSet() == setOf(uid, peerUid)) { "Invalid conversation" }
+        val ref = database.collection("chats").document(chat.id)
+        return database.runTransaction { tx ->
+            val current = parseConversation(uid, tx.get(ref))
+            check(auth.currentUser?.uid == uid && current != null && current.state.allows(action) &&
+                current.lastMessageId == chat.lastMessageId) { "Request no longer available" }
+            when (action) {
+                RequestAction.ACCEPT -> tx.update(ref, ChatState.FIELD, ChatState.ACCEPTED_VALUE)
+                RequestAction.BLOCK -> tx.update(ref, ChatState.FIELD, ChatState.BLOCKED_VALUE)
+                RequestAction.UNBLOCK -> tx.update(ref, ChatState.FIELD, ChatState.PENDING_VALUE)
+                RequestAction.DECLINE -> {
+                    // Prośba ma tylko jedną wiadomość. Nie może wrócić w kolejnej rozmowie.
+                    tx.delete(ref.collection("messages").document(current.lastMessageId))
+                    tx.delete(ref)
                 }
-                chatId
             }
+            Unit
         }
     }
 
     /**
-     * @brief Obserwuje rozmowy należące do wskazanego użytkownika.
+     * @brief Obserwuje zaakceptowane czaty albo oczekujące prośby wskazanego użytkownika.
      * @details Filtr memberIds ogranicza zapytanie do uczestnika, a updatedAt sortuje najnowsze rozmowy jako pierwsze.
-     *          Uwzględnia zmiany metadanych i pomija dokumenty, z których nie można odczytać drugiego uczestnika.
+     *          Domyślna lista zasila Chats, powiadomienia i liczniki nieprzeczytanych wiadomości.
+     *          Zakładka Requests i jej licznik korzystają z wariantu requestsOnly.
      * @param uid UID użytkownika, którego rozmowy mają być wyświetlane.
+     * @param requestsOnly Wartość true wybiera wyłącznie prośby przychodzące i wysłane.
      * @param onChange Odbiorca migawki i błędu; przy błędzie otrzymuje null jako migawkę.
      * @return Rejestracja nasłuchu, którą właściciel ekranu powinien usunąć po jego zatrzymaniu.
      * @note Zapytanie wymaga indeksu memberIds ARRAY_CONTAINS oraz updatedAt DESCENDING.
      */
     fun listenConversations(
         uid: String,
+        requestsOnly: Boolean = false,
         onChange: (ChatSnapshot<Conversation>?, Exception?) -> Unit
     ): ListenerRegistration = database.collection("chats")
         .whereArrayContains("memberIds", uid)
@@ -163,13 +317,15 @@ internal object ChatRepository {
             if (error != null) {
                 onChange(null, error)
             } else if (snapshot != null) {
-                val conversations = parseConversations(uid, snapshot.documents)
+                val conversations = parseConversations(uid, snapshot.documents, requestsOnly)
                 onChange(ChatSnapshot(conversations, snapshot.metadata.isFromCache), null)
             }
         }
 
     /**
-     * @brief Pobiera aktualną listę rozmów użytkownika z serwera na potrzeby sprawdzeń w tle.
+     * @brief Pobiera z serwera wyłącznie zaakceptowane rozmowy na potrzeby powiadomień w tle.
+     * @param uid UID właściciela sprawdzanej skrzynki.
+     * @return Zadanie z listą aktywnych rozmów albo błędem połączenia z Firestore.
      */
     fun fetchConversations(uid: String): Task<List<Conversation>> = database.collection("chats")
         .whereArrayContains("memberIds", uid)
@@ -182,34 +338,61 @@ internal object ChatRepository {
             parseConversations(uid, task.result.documents)
         }
 
+    /**
+     * @brief Rozdziela listy próśb i zaakceptowanych rozmów.
+     * @details Pomija blokady, dokumenty bez wiadomości oraz niepoprawne dane. Zachowuje kolejność zapytania.
+     * @param uid UID właściciela listy.
+     * @param documents Dokumenty pobrane z kolekcji chats.
+     * @param requestsOnly Wartość true wybiera zakładkę Requests, false wybiera Chats.
+     * @return Podglądy przeznaczone dla wybranej listy.
+     */
     private fun parseConversations(
         uid: String,
-        documents: List<DocumentSnapshot>
+        documents: List<DocumentSnapshot>,
+        requestsOnly: Boolean = false
     ): List<Conversation> = documents.mapNotNull { document ->
-        val members = (document.get("memberIds") as? List<*>)?.filterIsInstance<String>()
-            ?: return@mapNotNull null
-        val peerUid = members.singleOrNull { it != uid } ?: return@mapNotNull null
+        parseConversation(uid, document)?.takeIf { chat ->
+            if (requestsOnly) chat.state.isRequest else chat.state == ChatState.ACCEPTED
+        }
+    }
+
+    /**
+     * @brief Odczytuje uczestników, podgląd i stan jednego dokumentu.
+     * @param uid UID konta, dla którego interpretowany jest kierunek prośby.
+     * @param document Migawka dokumentu z kolekcji chats.
+     * @return Podgląd rozmowy albo null dla brakujących lub niespójnych danych.
+     * @see ChatState.from
+     */
+    private fun parseConversation(uid: String, document: DocumentSnapshot): Conversation? {
+        val members = document.get("memberIds") as? List<*> ?: return null
+        if (members.size != 2 || uid !in members) return null
+        val peerUid = members.singleOrNull { it != uid } as? String ?: return null
         val names = document.get("memberNames") as? Map<*, *>
-        Conversation(
+        val lastId = document.get("lastMessageId") as? String ?: return null
+        val sender = document.get("lastSenderId") as? String ?: return null
+        val state = ChatState.from(document.get(ChatState.FIELD), lastId, sender, uid, peerUid)
+            ?: return null
+        return Conversation(
             id = document.id,
             peerUid = peerUid,
             peerName = names?.get(peerUid) as? String ?: peerUid,
-            lastMessageText = document.getString("lastMessageText").orEmpty(),
+            lastMessageText = document.get("lastMessageText") as? String ?: return null,
             updatedAt = document.estimatedDate("updatedAt"),
-            lastMessageId = document.getString("lastMessageId").orEmpty(),
-            lastSenderId = document.getString("lastSenderId").orEmpty()
+            lastMessageId = lastId,
+            lastSenderId = sender,
+            state = state
         )
     }
 
     /**
      * @brief Obserwuje końcowe okno historii wybranej rozmowy.
-     * @details Pobiera do limit ostatnich wiadomości, uporządkowanych rosnąco po sentAt.
+     * @details Pobiera najwyżej limit ostatnich wiadomości, uporządkowanych rosnąco po sentAt.
      *          Zmiany metadanych odświeżają stan zapisu oczekującego; błędne dokumenty są pomijane.
      * @param chatId Identyfikator dokumentu rozmowy.
      * @param limit Dodatnia maksymalna liczba wiadomości w oknie.
      * @param onChange Odbiorca migawki historii lub błędu nasłuchu.
      * @return Rejestracja nasłuchu wymagająca usunięcia przy zamykaniu albo zastępowaniu obserwacji.
-     * @note Zwiększenie limit i ponowne podłączenie nasłuchu udostępnia starsze wiadomości.
+     * @note Zwiększenie limitu i ponowne podłączenie nasłuchu udostępnia starsze wiadomości.
      */
     fun listenMessages(
         chatId: String,
@@ -245,57 +428,93 @@ internal object ChatRepository {
         }
 
     /**
-     * @brief Zapisuje nową wiadomość oraz zgodny podgląd rozmowy w jednym batchu.
-     * @details Usuwa skrajne białe znaki i sprawdza długość tekstu oraz obecność zalogowanego użytkownika.
-     *          Nadaje wiadomości nowe ID i używa czasu serwera dla sentAt oraz updatedAt.
-     * @param chatId Identyfikator istniejącej rozmowy.
-     * @param rawText Tekst wpisany w polu wiadomości przed oczyszczeniem.
-     * @return Zadanie kończące się po zatwierdzeniu całego zapisu albo z błędem walidacji lub Firestore.
-     * @note Bez sieci zapis może oczekiwać lokalnie; sukces zadania oznacza potwierdzenie przez serwer.
-     * @see ChatSendViewModel.send
+     * @brief Weryfikuje długość tekstu i wysyła wiadomość lub prośbę o rozmowę.
+     * @param chat Aktualny podgląd wraz z uprawnieniami nadawcy.
+     * @param rawText Tekst przed usunięciem skrajnych białych znaków.
+     * @return Zadanie zapisu albo błąd walidacji tekstu.
+     * @see writeMessage
      */
-    fun sendMessage(chatId: String, rawText: String): Task<Void> {
-        val uid = auth.currentUser?.uid
-            ?: return Tasks.forException(IllegalStateException("Sign-in required"))
+    fun sendMessage(chat: Conversation, rawText: String): Task<*> {
         val text = rawText.trim()
         if (text.isBlank() || text.length > MAX_MESSAGE_LENGTH) {
-            return Tasks.forException(IllegalArgumentException("Invalid message length"))
+            return Tasks.forException<Void>(IllegalArgumentException("Invalid message length"))
         }
-        return writeMessage(chatId, uid, text)
+        return writeMessage(chat, text)
     }
 
-    /** Zapisuje niezmienny punkt; późniejsze odczyty lokalizacji nie aktualizują dokumentu. */
-    fun sendLocation(chatId: String, location: ChatLocation): Task<Void> {
+    /**
+     * @brief Wysyła jednorazową lokalizację na tych samych zasadach co wiadomość tekstową.
+     * @param chat Rozmowa docelowa wraz ze stanem prośby.
+     * @param location Punkt potwierdzony przez użytkownika.
+     * @return Zadanie zapisu lokalizacji oraz jej tekstowego podglądu.
+     * @see writeMessage
+     */
+    fun sendLocation(chat: Conversation, location: ChatLocation): Task<*> =
+        writeMessage(chat, ChatLocation.MESSAGE_PREVIEW, location)
+
+    /**
+     * @brief Zapisuje wiadomość razem z podglądem rozmowy.
+     * @details Pierwsza wysyłka odczytuje dokument w transakcji. Przy jednoczesnej wysyłce obu kont
+     *          tylko jedna wiadomość tworzy prośbę. Dla aktywnego czatu zapis grupowy zachowuje kolejkę offline.
+     * @param chat Podgląd rozmowy z identyfikatorem pary i bieżącym stanem.
+     * @param text Treść wiadomości lub podgląd lokalizacji.
+     * @param location Jednorazowy punkt albo null dla zwykłego tekstu.
+     * @return Zadanie zapisu lub błąd sesji, uprawnień, profilu albo transakcji.
+     * @note Pierwsza wiadomość wymaga połączenia z serwerem.
+     * @see ChatState.canSend
+     */
+    private fun writeMessage(chat: Conversation, text: String, location: ChatLocation? = null): Task<*> {
         val uid = auth.currentUser?.uid
-            ?: return Tasks.forException(IllegalStateException("Sign-in required"))
-        return writeMessage(chatId, uid, ChatLocation.MESSAGE_PREVIEW, location)
-    }
+            ?: return Tasks.forException<Void>(IllegalStateException("Sign-in required"))
+        if (!chat.state.canSend || uid == chat.peerUid || chat.id != ChatIds.between(uid, chat.peerUid)) {
+            return Tasks.forException<Void>(IllegalStateException("Cannot send to this conversation"))
+        }
+        val ref = database.collection("chats").document(chat.id)
+        val message = ref.collection("messages").document()
+        val content = buildMap<String, Any> {
+            put("senderId", uid)
+            put("text", text)
+            put("sentAt", FieldValue.serverTimestamp())
+            if (location != null) {
+                put("type", ChatLocation.MESSAGE_TYPE)
+                put("location", location.toMap())
+            }
+        }
+        val preview = mapOf(
+            "lastMessageText" to text,
+            "lastMessageId" to message.id,
+            "lastSenderId" to uid,
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        // Po akceptacji działa dotychczasowe kolejkowanie wiadomości offline.
+        if (chat.state == ChatState.ACCEPTED) {
+            return database.batch().set(message, content).update(ref, preview).commit()
+        }
 
-    private fun writeMessage(
-        chatId: String,
-        uid: String,
-        text: String,
-        location: ChatLocation? = null
-    ): Task<Void> {
-        val chat = database.collection("chats").document(chatId)
-        val message = chat.collection("messages").document()
-        return database.batch().apply {
-            set(message, buildMap<String, Any> {
-                put("senderId", uid)
-                put("text", text)
-                put("sentAt", FieldValue.serverTimestamp())
-                if (location != null) {
-                    put("type", ChatLocation.MESSAGE_TYPE)
-                    put("location", location.toMap())
+        // Prośba i pierwsza wiadomość powstają razem, nawet gdy oba konta piszą jednocześnie.
+        return database.runTransaction { tx ->
+            val existing = tx.get(ref)
+            val request = preview + (ChatState.FIELD to ChatState.PENDING_VALUE)
+            check(auth.currentUser?.uid == uid) { "Session changed" }
+            if (existing.exists()) {
+                check(parseConversation(uid, existing)?.state == ChatState.NEW) { "Already started" }
+                tx.update(ref, request)
+            } else {
+                val members = listOf(uid, chat.peerUid).sorted()
+                val names = members.associateWith { member ->
+                    tx.get(database.collection("users").document(member))
+                        .getString("displayName")?.takeIf { it.isNotBlank() }
+                        ?: throw IllegalStateException("Public profile missing")
                 }
-            })
-            update(chat, mapOf(
-                "lastMessageText" to text,
-                "lastMessageId" to message.id,
-                "lastSenderId" to uid,
-                "updatedAt" to FieldValue.serverTimestamp()
-            ))
-        }.commit()
+                tx.set(ref, request + mapOf(
+                    "memberIds" to members,
+                    "memberNames" to names,
+                    "createdAt" to FieldValue.serverTimestamp()
+                ))
+            }
+            tx.set(message, content)
+            Unit
+        }
     }
 
     /**

@@ -1,13 +1,18 @@
 /**
- * @file offgrid/MainTabs.kt
- * @brief Definiuje główne zakładki i konfiguruje dolny pasek nawigacji.
+ * @file app/src/main/java/com/example/offgrid/MainTabs.kt
+ * @brief Nawigacja między głównymi zakładkami OffGrid.
+ * @details Pokazuje osobno liczbę nieprzeczytanych wiadomości w Chats i odebranych próśb w Requests.
  */
 package com.example.offgrid
 
 import android.graphics.Typeface
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import com.example.offgrid.databinding.BottomNavigationBinding
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.ListenerRegistration
 
 /**
  * @brief Główne zakładki w kolejności odpowiadającej przyciskom od lewej do prawej.
@@ -21,15 +26,52 @@ internal enum class MainTab(val activityClass: Class<out AppCompatActivity>) {
 }
 
 /**
- * @brief Podłącza przyciski nawigacji, zaznacza bieżącą zakładkę i aktualizuje licznik nieprzeczytanych wiadomości.
+ * @brief Podłącza przyciski nawigacji i liczniki wiadomości oraz próśb.
+ * @details Wspólny nasłuch próśb zasila licznik w pasku nawigacji oraz listę w RequestsActivity.
+ *          Wysłane prośby nie powiększają licznika. Nasłuch działa wyłącznie na widocznym ekranie.
  * @param navigation Widoki dolnego paska nawigacji.
  * @param currentTab Zakładka powiązana z wyświetlanym ekranem.
- * @details Aktualizuje także opis przycisku rozmów dla usług dostępności.
+ * @param onRequests Opcjonalny odbiorca migawki oczekujących próśb i błędu nasłuchu.
+ * @see ChatRepository.listenConversations
+ * @see UnreadMessages.observe
  */
 internal fun AppCompatActivity.bindMainTabs(
     navigation: BottomNavigationBinding,
-    currentTab: MainTab
+    currentTab: MainTab,
+    onRequests: ((ChatSnapshot<Conversation>?, Exception?) -> Unit)? = null
 ) {
+    lifecycle.addObserver(object : DefaultLifecycleObserver {
+        /**
+         * @brief Rejestracja nasłuchu próśb bieżącej sesji albo null po jego odłączeniu.
+         */
+        private var listener: ListenerRegistration? = null
+
+        /**
+         * @brief Rozpoczyna obserwację próśb i wyświetla liczbę oczekujących decyzji.
+         * @param owner Właściciel cyklu życia widocznej aktywności.
+         */
+        override fun onStart(owner: LifecycleOwner) {
+            val auth = FirebaseAuth.getInstance()
+            val uid = auth.currentUser?.uid ?: return
+            val title = getString(R.string.tab_requests)
+            navigation.tabRequests.text = title
+            listener = ChatRepository.listenConversations(uid, requestsOnly = true) { data, error ->
+                if (auth.currentUser?.uid != uid || isFinishing) return@listenConversations
+                val count = data?.items?.count { it.state == ChatState.INCOMING } ?: 0
+                navigation.tabRequests.text = if (count > 0) "$title ($count)" else title
+                onRequests?.invoke(data, error)
+            }
+        }
+
+        /**
+         * @brief Usuwa nasłuch próśb po opuszczeniu zakładki.
+         * @param owner Właściciel cyklu życia zatrzymanej aktywności.
+         */
+        override fun onStop(owner: LifecycleOwner) {
+            listener?.remove()
+            listener = null
+        }
+    })
     UnreadMessages.observe(this, this) { counts ->
         val total = counts.values.sumOf { it.toLong() }
         navigation.chatsUnreadCount.text = total.toString()
