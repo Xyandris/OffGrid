@@ -15,6 +15,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatDelegate
+import com.google.firebase.auth.FirebaseAuth
 
 /**
  * @brief Zarządza wspólnym stanem aplikacji OffGrid.
@@ -48,6 +49,13 @@ class OffGridApplication : Application(),
      */
     private var listening = false
 
+    private val theftMonitor by lazy { TheftMotionMonitor(this, ::onTheftMotion) }
+    private var resumedActivity: BaseActivity? = null
+    private var monitoredUserId: String? = null
+
+    internal val hasAccelerometer: Boolean get() = theftMonitor.isAvailable
+    internal val isTheftMonitoring: Boolean get() = theftMonitor.isListening
+
     /**
      * @brief Wskazuje, czy co najmniej jedna aktywność pozostaje uruchomiona.
      */
@@ -69,6 +77,7 @@ class OffGridApplication : Application(),
         registerActivityLifecycleCallbacks(this)
         UserProfiles.initialize(this)
         MessageNotifications.initialize(this)
+        FirebaseAuth.getInstance().addAuthStateListener { updateTheftProtection() }
 
         if (settings.contains(DARK_MODE) && (!isAutomaticTheme || lightSensor != null)) {
             applyTheme(dark = settings.getBoolean(DARK_MODE, false))
@@ -165,12 +174,20 @@ class OffGridApplication : Application(),
      * @brief Przyjmuje powiadomienie o wznowieniu aktywności bez dodatkowej obsługi.
      * @param activity Wznowiona aktywność.
      */
-    override fun onActivityResumed(activity: Activity) = Unit
+    override fun onActivityResumed(activity: Activity) {
+        resumedActivity = activity as? BaseActivity
+        updateTheftProtection()
+    }
     /**
      * @brief Przyjmuje powiadomienie o wstrzymaniu aktywności bez dodatkowej obsługi.
      * @param activity Wstrzymana aktywność.
      */
-    override fun onActivityPaused(activity: Activity) = Unit
+    override fun onActivityPaused(activity: Activity) {
+        if (resumedActivity === activity) {
+            resumedActivity = null
+            updateTheftProtection()
+        }
+    }
     /**
      * @brief Przyjmuje powiadomienie o zapisie stanu bez dodawania własnych danych.
      * @param activity Aktywność zapisująca stan.
@@ -181,7 +198,39 @@ class OffGridApplication : Application(),
      * @brief Przyjmuje powiadomienie o zniszczeniu aktywności bez dodatkowej obsługi.
      * @param activity Zniszczona aktywność.
      */
-    override fun onActivityDestroyed(activity: Activity) = Unit
+    override fun onActivityDestroyed(activity: Activity) {
+        if (resumedActivity === activity) {
+            resumedActivity = null
+            updateTheftProtection()
+        }
+    }
+
+    /** Listen only while a signed-in, unlocked OffGrid screen is resumed. */
+    internal fun updateTheftProtection() {
+        val activity = resumedActivity
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (uid != monitoredUserId) theftMonitor.stop()
+        monitoredUserId = uid
+
+        if (activity != null && !activity.isFinishing && !activity.isDestroyed &&
+            uid != null && TheftProtectionSettings.isEnabled(this) && !AppLock.isLocked(this)) {
+            theftMonitor.start()
+        } else {
+            theftMonitor.stop()
+        }
+    }
+
+    private fun onTheftMotion() {
+        val activity = resumedActivity ?: return
+        if (activity.isFinishing || activity.isDestroyed || AppLock.isLocked(this)) return
+
+        // Save the lock, stop samples, then hide the current screen before opening authentication.
+        if (AppLock.lockForTheft(this)) {
+            theftMonitor.stop()
+            activity.enforceAppLock()
+        }
+    }
+
 
     /**
      * @brief Udostępnia zapis ręcznego wyboru motywu i klucze preferencji.

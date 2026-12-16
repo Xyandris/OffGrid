@@ -47,17 +47,33 @@ open class BaseActivity : AppCompatActivity() {
             openLogin()
             return
         }
-        if (AppLock.isEnabled(this)) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        updateContentProtection()
 
-        if (AppLock.isLocked(this)) {
-            content.visibility = View.INVISIBLE
-            startActivity(Intent(this, LockActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        if (!enforceAppLock()) content.visibility = View.VISIBLE
+    }
+
+    /** Applies the privacy settings without changing whether authentication is required. */
+    internal fun updateContentProtection() {
+        if (AppLock.protectsContent(this)) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         } else {
-            content.visibility = View.VISIBLE
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
+
+    /** Also called immediately from the motion listener, not only onResume. */
+    internal fun enforceAppLock(): Boolean {
+        if (!AppLock.isLocked(this) || isFinishing || isDestroyed) return false
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        findViewById<View>(android.R.id.content).visibility = View.INVISIBLE
+        onAppLockRequired()
+        startActivity(Intent(this, LockActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        return true
+    }
+
+    /** Gives a screen a chance to close any in-progress authentication or UI. */
+    protected open fun onAppLockRequired() = Unit
 
     /**
      * @brief Zachowuje animację powrotu także na Androidzie starszym niż API 34.
@@ -75,7 +91,7 @@ open class BaseActivity : AppCompatActivity() {
      * @details Dodaje flagę `FLAG_SECURE` i ukrywa główny widok zawartości przed wstrzymaniem aktywności.
      */
     override fun onPause() {
-        if (AppLock.isEnabled(this)) {
+        if (AppLock.protectsContent(this)) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             findViewById<View>(android.R.id.content).visibility = View.INVISIBLE
         }
