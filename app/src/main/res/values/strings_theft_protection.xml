@@ -4,4 +4,5 @@
     <string name="theft_protection_description">Locks OffGrid after a sudden jerk while using the app.</string>
     <string name="theft_protection_no_sensor">Accelerometer not available on this device.</string>
     <string name="theft_protection_not_monitoring">Motion monitoring is unavailable. Try reopening OffGrid.</string>
+    <string name="theft_protection_lock_description">Sudden movement detected. Confirm your identity to return to OffGrid.</string>
 </resources>

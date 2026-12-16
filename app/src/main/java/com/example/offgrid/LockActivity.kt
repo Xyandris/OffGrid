@@ -36,6 +36,9 @@ class LockActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val binding = ActivityLockBinding.inflate(layoutInflater)
         showOffGridScreen(binding.root)
+        if (TheftProtectionSettings.requiresAuthentication(this)) {
+            binding.lockDescription.setText(R.string.theft_protection_lock_description)
+        }
         authentication = DeviceAuthentication(this,
             onSuccess = {
                 AppLock.unlockAfterDeviceAuthentication(this)

@@ -34,6 +34,7 @@
             android:text="@string/lock_title" />
 
         <TextView
+            android:id="@+id/lock_description"
             style="@style/Widget.OffGrid.ScreenDescription"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
