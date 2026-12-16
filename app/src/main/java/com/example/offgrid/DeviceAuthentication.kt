@@ -47,6 +47,11 @@ internal class DeviceAuthentication(
      * @brief Wskazuje, czy odnotowano już próbę uwierzytelnienia.
      */
     val hasAttempted: Boolean get() = state.hasAttempted
+    val isRunning: Boolean get() = state.running
+
+    fun cancel() {
+        if (state.running) prompt.cancelAuthentication()
+    }
     /**
      * @brief Wskazuje, czy system zgłasza skonfigurowaną bezpieczną blokadę urządzenia.
      */
