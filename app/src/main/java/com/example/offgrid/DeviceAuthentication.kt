@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.google.firebase.auth.FirebaseAuth
 
 /**
  * @brief Przechowuje stan próby uwierzytelnienia pomimo zmian konfiguracji aktywności.
@@ -26,6 +27,7 @@ internal class AuthenticationState : ViewModel() {
      * @brief Wskazuje, czy podczas bieżącego otwarcia ekranu podjęto już próbę uwierzytelnienia.
      */
     var hasAttempted = false
+    var attemptedUserId: String? = null
 }
 
 /**
@@ -56,7 +58,8 @@ internal class DeviceAuthentication(
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 state.running = false
                 state.hasAttempted = true
-                if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
+                    state.attemptedUserId == FirebaseAuth.getInstance().currentUser?.uid) {
                     onSuccess()
                 } else {
                     state.hasAttempted = false
@@ -96,6 +99,7 @@ internal class DeviceAuthentication(
             onMessage(activity.getString(R.string.biometrics_device_lock_required))
             return
         }
+        state.attemptedUserId = FirebaseAuth.getInstance().currentUser?.uid
         state.running = true
         prompt.authenticate(BiometricPrompt.PromptInfo.Builder()
             .setTitle(activity.getString(R.string.authentication_title))

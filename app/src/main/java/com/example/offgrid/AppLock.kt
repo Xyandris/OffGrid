@@ -52,10 +52,31 @@ internal object AppLock {
     /**
      * @brief Określa, czy dostęp do treści aplikacji wymaga obecnie uwierzytelnienia.
      * @param context Kontekst używany do sprawdzenia konfiguracji blokady.
-     * @return Wartość `true`, gdy blokada jest włączona, a sesja bieżącego użytkownika nie została odblokowana.
+     * @return Wartość `true`, gdy wymagana jest blokada po wykryciu ruchu lub blokada sesji.
      */
     fun isLocked(context: Context): Boolean =
-        isEnabled(context) && unlockedUserId != userId()
+        TheftProtectionSettings.requiresAuthentication(context) ||
+            (isEnabled(context) && unlockedUserId != userId())
+
+    /** Both privacy features protect snapshots, even while the app is unlocked. */
+    fun protectsContent(context: Context): Boolean =
+        isEnabled(context) || TheftProtectionSettings.isEnabled(context) ||
+            TheftProtectionSettings.requiresAuthentication(context)
+
+    /** Force the existing app lock independently of the ordinary Biometrics switch. */
+    fun lockForTheft(context: Context): Boolean {
+        if (!TheftProtectionSettings.markLocked(context)) return false
+        lock()
+        return true
+    }
+
+    /** Only the existing device-authentication screen may remove a motion-triggered lock. */
+    fun unlockAfterDeviceAuthentication(context: Context) {
+        if ((context.applicationContext as OffGridApplication).isInForeground) {
+            TheftProtectionSettings.clearLock(context)
+            unlock(context)
+        }
+    }
 
     /**
      * @brief Oznacza sesję bieżącego użytkownika jako odblokowaną, jeśli aplikacja jest na pierwszym planie.

@@ -38,7 +38,7 @@ class LockActivity : AppCompatActivity() {
         showOffGridScreen(binding.root)
         authentication = DeviceAuthentication(this,
             onSuccess = {
-                AppLock.unlock(this)
+                AppLock.unlockAfterDeviceAuthentication(this)
                 if (!AppLock.isLocked(this)) finish()
             },
             onMessage = { binding.lockStatus.text = it }
