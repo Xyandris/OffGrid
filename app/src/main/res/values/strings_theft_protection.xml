@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theft_protection_title">Theft Protection</string>
+    <string name="theft_protection_description">Locks OffGrid after a sudden jerk while using the app.</string>
+    <string name="theft_protection_no_sensor">Accelerometer not available on this device.</string>
+    <string name="theft_protection_not_monitoring">Motion monitoring is unavailable. Try reopening OffGrid.</string>
+</resources>
