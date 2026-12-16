@@ -26,8 +26,9 @@ internal class JerkDetector(
         }
 
         val last = previous
+        if (last != null && timestampNanos <= last.nanos) return false
         previous = Sample(x, y, z, timestampNanos)
-        if (last == null || timestampNanos <= last.nanos) return false
+        if (last == null) return false
 
         val elapsed = timestampNanos - last.nanos
         // Ignore duplicate/noisy samples and discontinuities after a sensor pause.

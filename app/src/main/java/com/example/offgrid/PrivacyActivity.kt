@@ -6,6 +6,7 @@ package com.example.offgrid
 
 import android.os.Bundle
 import android.widget.Toast
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.google.firebase.auth.FirebaseAuth
@@ -58,7 +59,11 @@ class PrivacyActivity : BaseActivity() {
                 val action = authenticationState.pendingAction
                 authenticationState.pendingAction = null
 
-                // A privacy prompt is not allowed to clear a lock triggered by motion.
+                // A settings prompt can finish an ordinary background lock, but never a theft lock.
+                // Some Android versions pause OffGrid while the device credential screen is shown.
+                if (action != null && !TheftProtectionSettings.requiresAuthentication(this)) {
+                    AppLock.unlock(this)
+                }
                 if (!AppLock.isLocked(this) && FirebaseAuth.getInstance().currentUser != null) {
                     when (action) {
                         PrivacyAuthenticationAction.ENABLE_BIOMETRICS -> AppLock.setEnabled(this, true)
@@ -71,11 +76,15 @@ class PrivacyActivity : BaseActivity() {
                 }
                 offGridApplication.updateTheftProtection()
                 updatePrivacySettings()
+                if (action != null) restoreContentAfterAuthentication()
             },
             onMessage = {
-                if (!authentication.isRunning) authenticationState.pendingAction = null
+                val completed = !authentication.isRunning
+                val wasPending = authenticationState.pendingAction != null
+                if (completed) authenticationState.pendingAction = null
                 Toast.makeText(this, it, Toast.LENGTH_SHORT).show()
                 updatePrivacySettings()
+                if (completed && wasPending) restoreContentAfterAuthentication()
             }
         )
 
@@ -117,6 +126,11 @@ class PrivacyActivity : BaseActivity() {
         if (::binding.isInitialized && !isFinishing) updatePrivacySettings()
     }
 
+    override fun deferLockScreenForAuthentication(): Boolean =
+        !TheftProtectionSettings.requiresAuthentication(this) &&
+            ::authentication.isInitialized && authentication.isRunning &&
+            authenticationState.pendingAction != null
+
     override fun onAppLockRequired() {
         // Do not stack a settings prompt on top of the existing LockActivity prompt.
         authenticationState.pendingAction = null
@@ -145,7 +159,7 @@ class PrivacyActivity : BaseActivity() {
             when {
                 !offGridApplication.hasAccelerometer -> R.string.theft_protection_no_sensor
                 theftProtection && !offGridApplication.isTheftMonitoring &&
-                    lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) &&
+                    lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
                     !AppLock.isLocked(this) -> R.string.theft_protection_not_monitoring
                 else -> R.string.theft_protection_description
             }

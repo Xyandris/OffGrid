@@ -66,14 +66,25 @@ open class BaseActivity : AppCompatActivity() {
         if (!AppLock.isLocked(this) || isFinishing || isDestroyed) return false
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         findViewById<View>(android.R.id.content).visibility = View.INVISIBLE
+        if (deferLockScreenForAuthentication()) return true
         onAppLockRequired()
         startActivity(Intent(this, LockActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
         return true
     }
 
+    /** A screen already verifying device credentials can keep its content hidden until the result. */
+    protected open fun deferLockScreenForAuthentication(): Boolean = false
+
     /** Gives a screen a chance to close any in-progress authentication or UI. */
     protected open fun onAppLockRequired() = Unit
+
+    protected fun restoreContentAfterAuthentication() {
+        if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) &&
+            !isFinishing && !isDestroyed && !enforceAppLock()) {
+            findViewById<View>(android.R.id.content).visibility = View.VISIBLE
+        }
+    }
 
     /**
      * @brief Zachowuje animację powrotu także na Androidzie starszym niż API 34.
